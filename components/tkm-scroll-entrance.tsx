@@ -1,0 +1,540 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
+import { ArrowDown } from "lucide-react";
+
+const TOTAL_FRAMES = 120;
+const INITIAL_PRELOAD_COUNT = 20;
+const BATCH_SIZE = 10;
+
+function getFrameUrl(index: number): string {
+  const num = String(index + 1).padStart(3, "0");
+  return `/frames/frame_${num}.webp`;
+}
+
+export function TkmScrollEntrance() {
+  const reduceMotion = useReducedMotion();
+  const containerRef = useRef<HTMLElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const imagesRef = useRef<(HTMLImageElement | null)[]>(
+    new Array(TOTAL_FRAMES).fill(null)
+  );
+  const loadedRef = useRef<boolean[]>(new Array(TOTAL_FRAMES).fill(false));
+  const currentFrameRef = useRef<number>(0);
+  const rafRef = useRef<number | null>(null);
+  const isMobileRef = useRef<boolean>(false);
+  const [firstFrameReady, setFirstFrameReady] = useState(false);
+
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start start", "end end"],
+  });
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 26,
+    mass: 0.25,
+    restDelta: 0.0005,
+  });
+
+  const frameIndexMotion = useTransform(
+    smoothProgress,
+    [0, 1],
+    [0, TOTAL_FRAMES - 1]
+  );
+
+  // Scroll-synced typography beats (GPU-only: opacity & y)
+  const beat1Opacity = useTransform(
+    smoothProgress,
+    [0, 0.02, 0.2, 0.28],
+    [1, 1, 1, 0]
+  );
+  const beat1Y = useTransform(smoothProgress, [0, 0.28], [0, -22]);
+
+  const beat2Opacity = useTransform(
+    smoothProgress,
+    [0.38, 0.47, 0.7, 0.8],
+    [0, 1, 1, 0]
+  );
+  const beat2Y = useTransform(smoothProgress, [0.38, 0.47, 0.8], [20, 0, -18]);
+
+  const scrollCueOpacity = useTransform(smoothProgress, [0, 0.14], [1, 0]);
+  const fadeOutVeilOpacity = useTransform(smoothProgress, [0.85, 1], [0, 1]);
+  const progressBarScaleX = useTransform(smoothProgress, [0, 1], [0.02, 1]);
+
+  const findBestLoadedImage = useCallback(
+    (targetIndex: number): HTMLImageElement | null => {
+      const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, targetIndex));
+      if (loadedRef.current[clamped] && imagesRef.current[clamped]) {
+        return imagesRef.current[clamped];
+      }
+      for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
+        const back = clamped - offset;
+        if (back >= 0 && loadedRef.current[back] && imagesRef.current[back]) {
+          return imagesRef.current[back];
+        }
+        const fwd = clamped + offset;
+        if (
+          fwd < TOTAL_FRAMES &&
+          loadedRef.current[fwd] &&
+          imagesRef.current[fwd]
+        ) {
+          return imagesRef.current[fwd];
+        }
+      }
+      return null;
+    },
+    []
+  );
+
+  const drawFrame = useCallback(
+    (targetIndex: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d", { alpha: false });
+      if (!ctx) return;
+
+      const img = findBestLoadedImage(targetIndex);
+      if (!img || img.naturalWidth === 0) return;
+
+      const cw = canvas.width;
+      const ch = canvas.height;
+      if (cw === 0 || ch === 0) return;
+
+      const iw = img.naturalWidth;
+      const ih = img.naturalHeight;
+      const canvasAspect = cw / ch;
+      const imgAspect = iw / ih;
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+
+      if (isMobileRef.current) {
+        // Mobile Warm Scrapbook Cinema Frame: exact uncropped 16:9 contain
+        ctx.fillStyle = "#f6eedc";
+        ctx.fillRect(0, 0, cw, ch);
+        let drawW = cw;
+        let drawH = ch;
+        let offsetX = 0;
+        let offsetY = 0;
+        if (canvasAspect > imgAspect) {
+          drawH = ch;
+          drawW = ch * imgAspect;
+          offsetX = (cw - drawW) / 2;
+        } else {
+          drawW = cw;
+          drawH = cw / imgAspect;
+          offsetY = (ch - drawH) / 2;
+        }
+        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+      } else {
+        // Desktop full-bleed cinema cover
+        let sx = 0;
+        let sy = 0;
+        let sw = iw;
+        let sh = ih;
+        if (canvasAspect > imgAspect) {
+          sh = iw / canvasAspect;
+          sy = (ih - sh) / 2;
+        } else {
+          sw = ih * canvasAspect;
+          sx = (iw - sw) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+      }
+    },
+    [findBestLoadedImage]
+  );
+
+  const scheduleDraw = useCallback(
+    (frameIdx: number) => {
+      currentFrameRef.current = frameIdx;
+      if (rafRef.current !== null) return;
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = null;
+        drawFrame(currentFrameRef.current);
+      });
+    },
+    [drawFrame]
+  );
+
+  // Sync canvas dimensions with container & devicePixelRatio
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const mq = window.matchMedia("(max-width: 767px)");
+    const syncSize = () => {
+      isMobileRef.current = mq.matches;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const nextW = Math.round(rect.width * dpr);
+      const nextH = Math.round(rect.height * dpr);
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        canvas.width = nextW;
+        canvas.height = nextH;
+      }
+      drawFrame(currentFrameRef.current);
+    };
+
+    syncSize();
+    const ro = new ResizeObserver(syncSize);
+    ro.observe(canvas);
+    mq.addEventListener("change", syncSize);
+
+    return () => {
+      ro.disconnect();
+      mq.removeEventListener("change", syncSize);
+    };
+  }, [drawFrame, reduceMotion]);
+
+  // Progressive frame preloading: frames 1-20 immediately, rest in idle batches
+  useEffect(() => {
+    if (reduceMotion) {
+      const img = new window.Image();
+      img.decoding = "async";
+      img.onload = () => {
+        imagesRef.current[0] = img;
+        loadedRef.current[0] = true;
+        setFirstFrameReady(true);
+        scheduleDraw(0);
+      };
+      img.src = getFrameUrl(0);
+      return;
+    }
+
+    let cancelled = false;
+    let idleHandle: number | null = null;
+    let timeoutHandle: number | null = null;
+
+    const loadSingleFrame = (index: number): Promise<void> =>
+      new Promise((resolve) => {
+        if (cancelled || loadedRef.current[index]) {
+          resolve();
+          return;
+        }
+        const img = new window.Image();
+        img.decoding = "async";
+        img.onload = () => {
+          if (cancelled) {
+            resolve();
+            return;
+          }
+          imagesRef.current[index] = img;
+          loadedRef.current[index] = true;
+          if (index === 0) {
+            setFirstFrameReady(true);
+            scheduleDraw(currentFrameRef.current);
+          } else if (Math.abs(index - currentFrameRef.current) <= 2) {
+            scheduleDraw(currentFrameRef.current);
+          }
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = getFrameUrl(index);
+      });
+
+    const loadBatch = async (startIndex: number) => {
+      if (cancelled || startIndex >= TOTAL_FRAMES) return;
+      const end = Math.min(startIndex + BATCH_SIZE, TOTAL_FRAMES);
+      const promises: Promise<void>[] = [];
+      for (let i = startIndex; i < end; i++) {
+        promises.push(loadSingleFrame(i));
+      }
+      await Promise.all(promises);
+      if (cancelled || end >= TOTAL_FRAMES) return;
+
+      const scheduleNext = () => {
+        void loadBatch(end);
+      };
+
+      if (typeof window.requestIdleCallback === "function") {
+        idleHandle = window.requestIdleCallback(scheduleNext, { timeout: 220 });
+      } else {
+        timeoutHandle = window.setTimeout(scheduleNext, 32);
+      }
+    };
+
+    // Paint Frame 1 first, then immediately fetch frames 2-20, then background batches
+    void loadSingleFrame(0).then(() => {
+      if (cancelled) return;
+      const initialPromises: Promise<void>[] = [];
+      for (let i = 1; i < INITIAL_PRELOAD_COUNT; i++) {
+        initialPromises.push(loadSingleFrame(i));
+      }
+      void Promise.all(initialPromises).then(() => {
+        if (!cancelled) {
+          void loadBatch(INITIAL_PRELOAD_COUNT);
+        }
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      if (idleHandle !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (timeoutHandle !== null) {
+        window.clearTimeout(timeoutHandle);
+      }
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [reduceMotion, scheduleDraw]);
+
+  // Subscribe to Framer Motion frame index changes
+  useEffect(() => {
+    if (reduceMotion) return;
+    const unsubscribe = frameIndexMotion.on("change", (latest) => {
+      const idx = Math.max(0, Math.min(TOTAL_FRAMES - 1, Math.round(latest)));
+      if (idx !== currentFrameRef.current) {
+        scheduleDraw(idx);
+      }
+    });
+    return () => unsubscribe();
+  }, [frameIndexMotion, reduceMotion, scheduleDraw]);
+
+  // Reduced-motion clean static presentation
+  if (reduceMotion) {
+    return (
+      <section
+        ref={containerRef}
+        aria-label="TKM College of Engineering entrance"
+        className="relative w-full bg-[#f6eedc] overflow-hidden"
+      >
+        <div className="relative flex min-h-[100dvh] w-full flex-col items-center justify-center px-5 py-16 md:p-0">
+          {/* Mobile static scrapbook card / Desktop full-bleed canvas */}
+          <div className="mb-5 text-center md:hidden">
+            <span className="inline-block font-[family-name:var(--body)] text-[11px] font-bold uppercase tracking-[0.16em] text-[#87452f]">
+              AUGUST 2025 · TKMCE, KOLLAM
+            </span>
+            <h1 className="mt-2 font-[family-name:var(--display)] text-[32px] font-medium leading-[1.1] tracking-[-0.02em] text-[#2f231b]">
+              Our batch’s first day of college.
+            </h1>
+          </div>
+
+          <div className="relative w-full max-w-[440px] rounded-md border border-[#d8cfbd] bg-[#fffdf7] p-2.5 pb-9 shadow-[0_14px_34px_rgba(72,54,31,0.16)] md:absolute md:inset-0 md:max-w-none md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+            <div className="relative aspect-video w-full overflow-hidden bg-[#eee1c9] md:aspect-auto md:h-full">
+              <canvas
+                ref={canvasRef}
+                className="block h-full w-full"
+                aria-hidden="true"
+              />
+            </div>
+            <p className="mt-2.5 text-right font-[family-name:var(--hand)] text-[19px] leading-none text-[#53483b] md:hidden">
+              Dr. പപ്പനും പിള്ളേരും — where it all began
+            </p>
+          </div>
+
+          {/* Desktop static copy overlay */}
+          <div className="pointer-events-none relative z-20 hidden max-w-[680px] px-6 text-center md:block">
+            <div className="rounded-xl border border-[#fffaf0]/30 bg-[#2a1c14]/45 px-9 py-7 backdrop-blur-sm">
+              <span className="inline-block font-[family-name:var(--body)] text-[11.5px] font-bold uppercase tracking-[0.18em] text-[#f6eedc]/90">
+                AUGUST 2025 · TKMCE, KOLLAM
+              </span>
+              <h1 className="mt-3 font-[family-name:var(--display)] text-[52px] font-medium leading-[1.08] tracking-[-0.02em] text-[#fffaf0]">
+                Our batch’s first day of college.
+              </h1>
+              <p className="mt-3 text-[22px] text-[#f6eedc]">
+                <span className="font-[family-name:var(--malayalam)] font-semibold">
+                  Dr. പപ്പനും പിള്ളേരും
+                </span>{" "}
+                <span className="font-[family-name:var(--hand)] text-[28px] text-[#f3ddc0]">
+                  — where it all began.
+                </span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      ref={containerRef}
+      aria-label="TKM College of Engineering walk-in entrance"
+      className="relative h-[260vh] w-full bg-[#f6eedc] md:h-[320vh]"
+    >
+      {/* Sticky Full-Viewport Cinema Stage */}
+      <div className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-[#f6eedc]">
+        {/* Subtle Warm Paper Grain on Mobile Scrapbook Backdrop */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-25 mix-blend-multiply md:hidden"
+          style={{
+            backgroundImage:
+              "radial-gradient(#8f7b5c 0.55px, transparent 0.55px)",
+            backgroundSize: "10px 10px",
+          }}
+        />
+
+        {/* Responsive Stage Layout:
+            - Mobile (<768px): Centered Warm Scrapbook Cinema Frame (uncropped 16:9) with heading above & scroll cue below
+            - Desktop (>=768px): Full-bleed edge-to-edge 100vw x 100dvh cinema canvas */}
+        <div className="relative flex h-full w-full flex-col items-center justify-between px-4 pb-8 pt-16 md:block md:p-0">
+          {/* MOBILE TOP HEADING AREA (transitions between Beat 1 and Beat 2) */}
+          <div className="relative z-20 grid w-full max-w-[440px] shrink-0 place-items-center text-center md:hidden">
+            {/* Mobile Beat 1 (0% - 25%) */}
+            <motion.div
+              style={{ opacity: beat1Opacity, y: beat1Y }}
+              className="col-start-1 row-start-1 flex flex-col items-center"
+            >
+              <span className="inline-flex items-center gap-2 font-[family-name:var(--body)] text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#87452f]">
+                <span className="h-[1.5px] w-5 bg-[#a65e3f]" aria-hidden="true" />
+                AUGUST 2025 · TKMCE, KOLLAM
+                <span className="h-[1.5px] w-5 bg-[#a65e3f]" aria-hidden="true" />
+              </span>
+              <h1 className="mt-2.5 font-[family-name:var(--display)] text-[31px] font-medium leading-[1.1] tracking-[-0.02em] text-[#2f231b]">
+                Our batch’s first day
+                <br />
+                <em className="font-normal italic text-[#a65e3f]">of college.</em>
+              </h1>
+            </motion.div>
+
+            {/* Mobile Beat 2 (45% - 75%) */}
+            <motion.div
+              style={{ opacity: beat2Opacity, y: beat2Y }}
+              className="col-start-1 row-start-1 flex flex-col items-center"
+            >
+              <span className="font-[family-name:var(--body)] text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#87452f]">
+                2025 B.TECH CSE · TKMCE
+              </span>
+              <p className="mt-2 font-[family-name:var(--malayalam)] text-[26px] font-semibold leading-[1.3] text-[#2f231b]">
+                Dr. പപ്പനും പിള്ളേരും
+              </p>
+              <span className="mt-0.5 font-[family-name:var(--hand)] text-[24px] leading-tight text-[#87452f]">
+                — where it all began.
+              </span>
+            </motion.div>
+          </div>
+
+          {/* CANVAS WRAPPER:
+              Mobile: Warm Scrapbook Postcard/Polaroid Cinema Frame (full uncropped 16:9)
+              Desktop: Full-bleed edge-to-edge 100vw x 100dvh */}
+          <div className="relative z-10 my-auto w-full max-w-[460px] rounded-[6px] border border-[#d8cfbd] bg-[#fffdf7] p-2.5 pb-9 shadow-[0_18px_42px_rgba(72,54,31,0.18)] md:absolute md:inset-0 md:my-0 md:max-w-none md:rounded-none md:border-0 md:bg-[#2a1c14] md:p-0 md:shadow-none">
+            {/* Decorative scrapbook tape on mobile postcard frame */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-2.5 left-1/2 z-20 h-5 w-16 -translate-x-1/2 -rotate-2 bg-[#d9b98c]/70 shadow-xs md:hidden"
+            />
+
+            <div className="relative aspect-video w-full overflow-hidden rounded-[3px] bg-[#eee1c9] md:aspect-auto md:h-full md:rounded-none md:bg-[#2a1c14]">
+              <canvas
+                ref={canvasRef}
+                aria-hidden="true"
+                className={`block h-full w-full transition-opacity duration-300 ${
+                  firstFrameReady ? "opacity-100" : "opacity-0"
+                }`}
+              />
+            </div>
+
+            {/* Mobile Polaroid Footnote Caption */}
+            <div className="mt-2.5 flex items-center justify-between px-1 md:hidden">
+              <span className="font-[family-name:var(--body)] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#655b4e]">
+                TKMCE MAIN GATE
+              </span>
+              <span className="font-[family-name:var(--hand)] text-[19px] leading-none text-[#53483b]">
+                walk right in ♡
+              </span>
+            </div>
+          </div>
+
+          {/* MOBILE BOTTOM SCROLL CUE & PROGRESS TRACK */}
+          <div className="relative z-20 flex w-full max-w-[260px] shrink-0 flex-col items-center gap-3 md:hidden">
+            <div className="h-[2px] w-full overflow-hidden rounded-full bg-[#34312d]/12">
+              <motion.div
+                style={{ scaleX: progressBarScaleX }}
+                className="h-full w-full origin-left bg-[#a65e3f]"
+              />
+            </div>
+            <motion.div
+              style={{ opacity: scrollCueOpacity }}
+              className="inline-flex items-center gap-1.5 font-[family-name:var(--body)] text-[11px] font-bold uppercase tracking-[0.16em] text-[#655b4e]"
+            >
+              <span>Scroll to walk in</span>
+              <ArrowDown size={13} aria-hidden="true" className="text-[#a65e3f]" />
+            </motion.div>
+          </div>
+
+          {/* DESKTOP CINEMATIC VIGNETTE & SCROLL-SYNCED TYPOGRAPHY */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-20 hidden md:block"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(31, 18, 12, 0.42) 0%, rgba(31, 18, 12, 0.08) 38%, rgba(31, 18, 12, 0.14) 68%, rgba(31, 18, 12, 0.62) 100%)",
+            }}
+          />
+
+          {/* Desktop Beat 1: 0% - 25% scroll */}
+          <motion.div
+            style={{ opacity: beat1Opacity, y: beat1Y }}
+            className="pointer-events-none absolute inset-x-0 bottom-7 z-30 hidden flex-col items-center px-8 text-center md:flex"
+          >
+            <div className="flex flex-col items-center rounded-2xl bg-[#1f130c]/40 px-8 py-4 backdrop-blur-[3px]">
+              <span className="inline-flex items-center gap-3 font-[family-name:var(--body)] text-[11px] font-bold uppercase tracking-[0.2em] text-[#f6eedc]/95">
+                <span className="h-[1.5px] w-7 bg-[#d9b98c]" aria-hidden="true" />
+                AUGUST 2025 · TKMCE, KOLLAM
+                <span className="h-[1.5px] w-7 bg-[#d9b98c]" aria-hidden="true" />
+              </span>
+              <h1 className="mt-2 max-w-[780px] font-[family-name:var(--display)] text-[clamp(36px,4.4vw,56px)] font-medium leading-[1.06] tracking-[-0.02em] text-[#fffaf0] drop-shadow-[0_2px_16px_rgba(24,14,8,0.5)]">
+                Our batch’s first day of college.
+              </h1>
+            </div>
+            <motion.div
+              style={{ opacity: scrollCueOpacity }}
+              className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#fffaf0]/25 bg-[#24160e]/45 px-4 py-1.5 font-[family-name:var(--body)] text-[11px] font-semibold uppercase tracking-[0.16em] text-[#f6eedc] backdrop-blur-sm"
+            >
+              <span>Scroll to walk in</span>
+              <ArrowDown size={13} aria-hidden="true" />
+            </motion.div>
+          </motion.div>
+
+          {/* Desktop Beat 2: 45% - 75% scroll */}
+          <motion.div
+            style={{ opacity: beat2Opacity, y: beat2Y }}
+            className="pointer-events-none absolute inset-x-0 bottom-20 z-30 hidden flex-col items-center px-8 text-center md:flex"
+          >
+            <div className="rounded-xl border border-[#fffaf0]/18 bg-[#22150e]/42 px-8 py-5 backdrop-blur-sm">
+              <p className="font-[family-name:var(--malayalam)] text-[clamp(28px,3.2vw,42px)] font-semibold leading-[1.3] text-[#fffaf0] drop-shadow-[0_2px_14px_rgba(0,0,0,0.45)]">
+                Dr. പപ്പനും പിള്ളേരും
+              </p>
+              <p className="mt-1 font-[family-name:var(--hand)] text-[clamp(26px,2.8vw,34px)] leading-tight text-[#f3ddc0]">
+                — where it all began.
+              </p>
+            </div>
+          </motion.div>
+
+          {/* Desktop subtle bottom progress hair-line */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-30 hidden h-[3px] bg-[#fffaf0]/15 md:block"
+          >
+            <motion.div
+              style={{ scaleX: progressBarScaleX }}
+              className="h-full w-full origin-left bg-[#d9b98c]"
+            />
+          </div>
+        </div>
+
+        {/* 85% - 100% Warm Paper Cross-Fade Veil directly into Hero */}
+        <motion.div
+          aria-hidden="true"
+          style={{ opacity: fadeOutVeilOpacity }}
+          className="pointer-events-none absolute inset-0 z-30 bg-[#f6eedc]"
+        />
+      </div>
+    </section>
+  );
+}

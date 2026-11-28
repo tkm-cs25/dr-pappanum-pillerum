@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { Hero } from "@/components/hero";
+import { TkmScrollEntrance } from "@/components/tkm-scroll-entrance";
 import { SectionHeading } from "@/components/section-heading";
 import { StudentCard } from "@/components/student-card";
 import { MemoryGallery } from "@/components/memory-gallery";
@@ -41,6 +42,7 @@ const memories = [
 export default function Home() {
   return (
     <main>
+      <TkmScrollEntrance />
       <SiteHeader />
       <Hero />
 

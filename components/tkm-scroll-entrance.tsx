@@ -14,12 +14,14 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, Volume2, VolumeX } from "lucide-react";
 
 const TOTAL_FRAMES = 120;
 const INITIAL_PRELOAD_COUNT = 20;
 const BATCH_SIZE = 10;
 const SEEN_STORAGE_KEY = "tkm-walkin-seen";
+const AUDIO_SRC = "/audio/tkm-morning.mp3";
+const MAX_AUDIO_VOLUME = 0.6;
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -88,6 +90,14 @@ function TkmScrollEntranceStage({
   const isMobileRef = useRef<boolean>(false);
   const [firstFrameReady, setFirstFrameReady] = useState(false);
 
+  // Nostalgic morning birds & campus ambiance audio state
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const userMutedRef = useRef<boolean>(false);
+  const progressRef = useRef<number>(0);
+  const [soundState, setSoundState] = useState<"idle" | "playing" | "muted">(
+    "idle"
+  );
+
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end end"],
@@ -122,6 +132,7 @@ function TkmScrollEntranceStage({
   const beat2Y = useTransform(smoothProgress, [0.38, 0.47, 0.8], [20, 0, -18]);
 
   const scrollCueOpacity = useTransform(smoothProgress, [0, 0.14], [1, 0]);
+  const soundPillOpacity = useTransform(smoothProgress, [0.82, 0.94], [1, 0]);
   const fadeOutVeilOpacity = useTransform(smoothProgress, [0.85, 1], [0, 1]);
   const progressBarScaleX = useTransform(smoothProgress, [0, 1], [0.02, 1]);
 
@@ -360,6 +371,93 @@ function TkmScrollEntranceStage({
     return () => unsubscribe();
   }, [frameIndexMotion, reduceMotion, scheduleDraw]);
 
+  // Nostalgic morning birds & piano ambiance: auto-starts on first gesture, fades out cleanly at 80%-100% scroll
+  useEffect(() => {
+    const audio = new window.Audio(AUDIO_SRC);
+    audio.loop = true;
+    audio.preload = "auto";
+    audio.volume = MAX_AUDIO_VOLUME;
+    audioRef.current = audio;
+
+    const computeScrollVolume = (p: number) => {
+      if (p >= 0.8) {
+        const fade = Math.max(0, 1 - (p - 0.8) / 0.18);
+        return MAX_AUDIO_VOLUME * fade;
+      }
+      return MAX_AUDIO_VOLUME;
+    };
+
+    const tryStartAudio = () => {
+      if (userMutedRef.current || completedRef.current) return;
+      if (!audio.paused) return;
+      audio.volume = computeScrollVolume(progressRef.current);
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            setSoundState("playing");
+          })
+          .catch(() => {
+            // Browser blocked autoplay before user gesture; wait for first tap/scroll gesture
+          });
+      }
+    };
+
+    // Attempt autoplay immediately (works on allowed browsers / in-app navigation)
+    tryStartAudio();
+
+    const onFirstGesture = () => {
+      tryStartAudio();
+    };
+
+    window.addEventListener("pointerdown", onFirstGesture, { passive: true });
+    window.addEventListener("touchstart", onFirstGesture, { passive: true });
+    window.addEventListener("keydown", onFirstGesture, { passive: true });
+    window.addEventListener("wheel", onFirstGesture, { passive: true });
+
+    const unsubProgress = smoothProgress.on("change", (p) => {
+      progressRef.current = p;
+      if (!audio.paused && !userMutedRef.current) {
+        audio.volume = computeScrollVolume(p);
+      }
+    });
+
+    return () => {
+      unsubProgress();
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("touchstart", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
+      window.removeEventListener("wheel", onFirstGesture);
+      audio.pause();
+      audio.src = "";
+      audioRef.current = null;
+    };
+  }, [smoothProgress]);
+
+  const handleToggleSound = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (soundState === "playing" && !audio.paused) {
+      userMutedRef.current = true;
+      audio.pause();
+      setSoundState("muted");
+    } else {
+      userMutedRef.current = false;
+      const p = progressRef.current;
+      audio.volume =
+        p >= 0.8
+          ? MAX_AUDIO_VOLUME * Math.max(0, 1 - (p - 0.8) / 0.18)
+          : MAX_AUDIO_VOLUME;
+      audio
+        .play()
+        .then(() => setSoundState("playing"))
+        .catch(() => {
+          setSoundState("muted");
+        });
+    }
+  }, [soundState]);
+
   // Once the visitor scrolls completely past the entrance into the site, retire it seamlessly
   useEffect(() => {
     const checkPassed = () => {
@@ -369,6 +467,9 @@ function TkmScrollEntranceStage({
       const rect = el.getBoundingClientRect();
       if (rect.bottom <= 0) {
         completedRef.current = true;
+        if (audioRef.current) {
+          audioRef.current.pause();
+        }
         onComplete(el.offsetHeight);
       }
     };
@@ -451,6 +552,36 @@ function TkmScrollEntranceStage({
             backgroundSize: "10px 10px",
           }}
         />
+
+        {/* Subtle Top-Right Morning Sound Toggle Pill */}
+        <motion.div
+          style={{ opacity: soundPillOpacity }}
+          className="absolute right-4 top-4 z-40 md:right-6 md:top-5"
+        >
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            aria-label={
+              soundState === "playing"
+                ? "Mute campus morning sound"
+                : "Play campus morning sound"
+            }
+            aria-pressed={soundState === "playing"}
+            className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border border-[#34312d]/20 bg-[#f6eedc]/88 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#34312d] shadow-[0_4px_16px_rgba(44,28,16,0.12)] backdrop-blur-md transition-colors hover:bg-[#fffaf0] md:px-4 md:py-2 md:text-[11.5px]"
+          >
+            {soundState === "playing" ? (
+              <>
+                <Volume2 size={14} aria-hidden="true" className="text-[#a65e3f]" />
+                <span>Sound on</span>
+              </>
+            ) : (
+              <>
+                <VolumeX size={14} aria-hidden="true" className="text-[#655b4e]" />
+                <span>{soundState === "muted" ? "Muted" : "Tap for sound"}</span>
+              </>
+            )}
+          </button>
+        </motion.div>
 
         {/* Responsive Stage Layout:
             - Mobile (<768px): Centered Warm Scrapbook Cinema Frame (uncropped 16:9) with heading above & scroll cue below

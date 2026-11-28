@@ -7,39 +7,33 @@ import { StudentCard } from "@/components/student-card";
 import { MemoryGallery } from "@/components/memory-gallery";
 import { Footer } from "@/components/footer";
 import { ArrowUpRight, CalendarDays, Camera, Code2, Heart, MessageCircle, Sparkles, Trophy } from "lucide-react";
+import { listApprovedProfiles } from "@/lib/services/people";
+import { listApprovedMilestones, listApprovedPhotos } from "@/lib/services/memories";
+import { listApprovedProjects } from "@/lib/services/awards-projects";
 
-const students = [
-  { name: "Your name goes here", role: "The idea machine", initials: "YN", color: "sage" },
-  { name: "A future legend", role: "Chief last-minute expert", initials: "FL", color: "clay" },
-  { name: "Batchmate #03", role: "Keeper of the playlist", initials: "03", color: "blue" },
-  { name: "Batchmate #04", role: "The quiet problem-solver", initials: "04", color: "rose" },
-];
+function toInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+}
 
-const memories = [
-  {
-    title: "The first-day feeling",
-    date: "AUG 2025",
-    category: "First chapters",
-    image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=900&q=85",
-    shape: "tall",
-  },
-  {
-    title: "Between two lectures",
-    date: "SEP 2025",
-    category: "Campus life",
-    image: "https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=900&q=85",
-    shape: "wide",
-  },
-  {
-    title: "A little chaos, a lot of us",
-    date: "OCT 2025",
-    category: "The gang",
-    image: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=85",
-    shape: "square",
-  },
-];
+export default async function Home() {
+  const hasDb = Boolean(process.env.DATABASE_URL);
+  const [profiles, photos, milestones, projectsList] = hasDb
+    ? await Promise.all([
+        listApprovedProfiles(),
+        listApprovedPhotos(3),
+        listApprovedMilestones(),
+        listApprovedProjects(3),
+      ])
+    : [[], [], [], []];
 
-export default function Home() {
+  const featuredStudents = profiles.slice(0, 4);
+  const featuredMilestones = milestones.slice(0, 2);
+
   return (
     <main>
       <TkmScrollEntrance />
@@ -54,15 +48,25 @@ export default function Home() {
           action="Meet everyone"
           href="/people"
         />
-        <div className="student-grid">
-          {students.map((student) => (
-            <StudentCard key={student.initials} {...student} />
-          ))}
-        </div>
-        <p className="demo-note">
-          <span className="demo-dot" /> Sample cards for layout preview — real profiles will appear when the batch adds
-          them.
-        </p>
+        {featuredStudents.length > 0 ? (
+          <div className="student-grid">
+            {featuredStudents.map((student) => (
+              <Link key={student.id} href={`/people/${student.slug}`}>
+                <StudentCard
+                  name={student.displayName}
+                  role={student.roleTagline}
+                  initials={toInitials(student.displayName)}
+                  color={student.accentColor}
+                />
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p className="demo-note">
+            <span className="demo-dot" /> Connected to Neon — approved 2025 CSE student profiles will appear here as
+            batchmates join.
+          </p>
+        )}
       </section>
 
       <section className="memory-section" id="memories">
@@ -74,7 +78,14 @@ export default function Home() {
             action="Open the albums"
             href="/memories"
           />
-          <MemoryGallery memories={memories} />
+          {photos.length > 0 ? (
+            <MemoryGallery memories={photos} />
+          ) : (
+            <p className="demo-note">
+              <span className="demo-dot" /> Memory Lane is live on Neon + Vercel Blob — upload the first approved batch
+              photos in Albums.
+            </p>
+          )}
         </div>
       </section>
 
@@ -96,18 +107,23 @@ export default function Home() {
         </div>
         <div className="timeline-preview">
           <div className="timeline-line" />
-          <article className="timeline-item">
-            <span className="timeline-pin" />
-            <span className="timeline-date">AUGUST 2025</span>
-            <h3>The beginning of everything</h3>
-            <p>New faces. New classrooms. A thousand unknowns.</p>
-          </article>
-          <article className="timeline-item">
-            <span className="timeline-pin" />
-            <span className="timeline-date">THE CHAPTERS AHEAD</span>
-            <h3>More stories loading…</h3>
-            <p>This timeline belongs to everyone in the batch. Add a milestone when it happens.</p>
-          </article>
+          {featuredMilestones.length > 0 ? (
+            featuredMilestones.map((item) => (
+              <article key={item.id} className="timeline-item">
+                <span className="timeline-pin" />
+                <span className="timeline-date">{item.displayDateLabel}</span>
+                <h3>{item.title}</h3>
+                <p>{item.summary}</p>
+              </article>
+            ))
+          ) : (
+            <article className="timeline-item">
+              <span className="timeline-pin" />
+              <span className="timeline-date">THE CHAPTERS AHEAD</span>
+              <h3>More stories loading…</h3>
+              <p>This timeline belongs to everyone in the batch. Add a milestone when it happens.</p>
+            </article>
+          )}
         </div>
       </section>
 
@@ -212,39 +228,33 @@ export default function Home() {
           </div>
 
           <div className="projects-showcase">
-            <div className="project-cards">
-              <article className="project-card project-one">
-                <div className="project-window">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <Code2 size={28} aria-hidden="true" />
-                <h3>Campus Connect</h3>
-                <p>Community · Web app</p>
-              </article>
-              <article className="project-card project-two">
-                <div className="project-window">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <CalendarDays size={28} aria-hidden="true" />
-                <h3>StudyBuddy</h3>
-                <p>Learning · Collaboration</p>
-              </article>
-              <article className="project-card project-three">
-                <div className="project-window">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <Camera size={28} aria-hidden="true" />
-                <h3>Eventify</h3>
-                <p>Events · Management</p>
-              </article>
-            </div>
-            <span className="project-demo">DEMO CONCEPTS — NOT LIVE PROJECTS</span>
+            {projectsList.length > 0 ? (
+              <div className="project-cards">
+                {projectsList.map((proj, idx) => (
+                  <article
+                    key={proj.id}
+                    className={`project-card ${idx === 0 ? "project-one" : idx === 1 ? "project-two" : "project-three"}`}
+                  >
+                    <div className="project-window">
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                    {idx === 0 ? (
+                      <Code2 size={28} aria-hidden="true" />
+                    ) : idx === 1 ? (
+                      <CalendarDays size={28} aria-hidden="true" />
+                    ) : (
+                      <Camera size={28} aria-hidden="true" />
+                    )}
+                    <h3>{proj.title}</h3>
+                    <p>{proj.category}</p>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <span className="project-demo">LIVE SHELF READY — SUBMIT THE FIRST BATCH PROJECT</span>
+            )}
           </div>
         </div>
       </section>

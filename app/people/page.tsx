@@ -1,0 +1,65 @@
+import Link from "next/link";
+import { getSession } from "@/lib/auth/session";
+import { getProfileByUserId, listApprovedProfiles } from "@/lib/services/people";
+import { ScrapbookShell } from "@/components/scrapbook-shell";
+import { ProfileForm } from "@/components/profile-form";
+
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+export default async function PeoplePage() {
+  const [profiles, session] = await Promise.all([
+    process.env.DATABASE_URL ? listApprovedProfiles() : Promise.resolve([]),
+    getSession(),
+  ]);
+
+  const myProfile = session ? await getProfileByUserId(session.user.id) : null;
+
+  return (
+    <ScrapbookShell
+      eyebrow="THE PEOPLE BEHIND THE MADNESS"
+      title="Every face has a story."
+      description="A directory of the people who turned a classroom into a community. Profiles appear after batchmate consent and Steward approval."
+      headerRight={
+        !session ? (
+          <Link href="/login" className="text-sm font-medium text-[#A65E3F] underline">
+            Sign in to add yours
+          </Link>
+        ) : null
+      }
+    >
+      {profiles.length === 0 ? (
+        <div className="collection-paper mb-10">
+          <strong>No approved profiles published yet.</strong>
+          <small>Sign in as an allowlisted batchmate below to be the first face in the scrapbook.</small>
+        </div>
+      ) : (
+        <div className="mb-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {profiles.map((p) => (
+            <Link
+              key={p.id}
+              href={`/people/${p.slug}`}
+              className="group rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-5 transition hover:-translate-y-1 hover:shadow-md"
+            >
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#EFE4CC] font-serif text-lg font-semibold text-[#34312D]">
+                {getInitials(p.displayName)}
+              </div>
+              <h3 className="font-serif text-lg font-semibold text-[#34312D] group-hover:text-[#A65E3F]">
+                {p.displayName}
+              </h3>
+              <p className="mt-1 text-sm text-[#6E655A]">{p.roleTagline}</p>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {session && <ProfileForm existing={myProfile} />}
+    </ScrapbookShell>
+  );
+}

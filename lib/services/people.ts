@@ -2,7 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { studentProfiles, type ProfileSocials } from "@/lib/db/schema";
-import { NotFoundError, ValidationError } from "@/lib/db/errors";
+import { ValidationError } from "@/lib/db/errors";
 import { optionalHttpUrlSchema } from "@/lib/validation/url";
 
 export const upsertProfileSchema = z.object({
@@ -120,22 +120,4 @@ export async function upsertStudentProfile(userId: string, rawInput: UpsertProfi
     })
     .returning();
   return created;
-}
-
-export async function moderateProfile(
-  profileId: string,
-  stewardUserId: string,
-  status: "approved" | "rejected"
-) {
-  const db = getDb();
-  const [updated] = await db
-    .update(studentProfiles)
-    .set({ status, moderatedBy: stewardUserId, updatedAt: new Date() })
-    .where(eq(studentProfiles.id, profileId))
-    .returning();
-
-  if (!updated) {
-    throw new NotFoundError("Student profile not found.");
-  }
-  return updated;
 }

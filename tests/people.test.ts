@@ -6,7 +6,6 @@ import {
   getApprovedProfileBySlug,
   getProfileByUserId,
   listApprovedProfiles,
-  moderateProfile,
   upsertStudentProfile,
 } from "@/lib/services/people";
 import { moderateEntity } from "@/lib/services/admin";
@@ -46,7 +45,7 @@ describe("People profiles vertical slice", () => {
     expect(created.status).toBe("pending");
     expect(await getApprovedProfileBySlug(created.slug)).toBeNull();
 
-    await moderateProfile(created.id, stewardId, "approved");
+    await moderateEntity("profile", created.id, stewardId, "approved");
 
     const publicProfile = await getApprovedProfileBySlug(created.slug);
     expect(publicProfile?.displayName).toBe("Aarav Test");

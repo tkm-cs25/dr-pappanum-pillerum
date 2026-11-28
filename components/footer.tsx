@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { Heart, Instagram } from "lucide-react";
+import { KahanniLogo } from "@/components/kahanni-logo";
 
 export function Footer() {
   return (
     <footer className="site-footer">
       <div className="footer-main">
         <Link href="/" className="footer-brand">
-          Dr. പപ്പനും പിള്ളേരും
-          <span>2025 · B.TECH CSE · TKMCE</span>
+          <KahanniLogo size={36} tone="light" />
+          <span className="footer-brand-text">
+            Kahanni
+            <span>2025 · B.TECH CSE · TKMCE</span>
+          </span>
         </Link>
         <p>
           A little corner of the internet

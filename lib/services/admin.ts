@@ -2,6 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import {
+  awardCategories,
   awardNominations,
   batchAllowlist,
   confessions,
@@ -15,15 +16,244 @@ import {
 import { NotFoundError, ValidationError } from "@/lib/db/errors";
 import { normalizeEmail } from "@/lib/auth/allowlist";
 
-export type ModeratableEntity =
-  | "profile"
-  | "photo"
-  | "milestone"
-  | "confession"
-  | "guestbook"
-  | "timeCapsule"
-  | "nomination"
-  | "project";
+export const MODERATABLE_ENTITIES = [
+  "profile",
+  "photo",
+  "milestone",
+  "confession",
+  "guestbook",
+  "timeCapsule",
+  "nomination",
+  "project",
+] as const;
+
+export type ModeratableEntity = (typeof MODERATABLE_ENTITIES)[number];
+
+export interface ModerationQueueItem {
+  id: string;
+  entity: ModeratableEntity;
+  label: string;
+  title: string;
+  detail: string;
+  createdAt: string;
+}
+
+type DbClient = ReturnType<typeof getDb>;
+
+interface ModerationRegistryEntry {
+  table:
+    | typeof studentProfiles
+    | typeof photos
+    | typeof milestones
+    | typeof confessions
+    | typeof guestbookEntries
+    | typeof timeCapsuleLetters
+    | typeof awardNominations
+    | typeof projects;
+  label: string;
+  revalidatePaths: readonly string[];
+  hasUpdatedAt?: true;
+  fetchPending: (db: DbClient) => Promise<ModerationQueueItem[]>;
+}
+
+const MODERATION_REGISTRY: Record<ModeratableEntity, ModerationRegistryEntry> = {
+  profile: {
+    table: studentProfiles,
+    label: "Profile",
+    revalidatePaths: ["/admin", "/", "/people"],
+    hasUpdatedAt: true,
+    async fetchPending(db) {
+      const rows = await db
+        .select()
+        .from(studentProfiles)
+        .where(eq(studentProfiles.status, "pending"))
+        .orderBy(desc(studentProfiles.createdAt));
+
+      return rows.map((p) => {
+        const links = Object.entries(p.socialsJson ?? {})
+          .filter(([, value]) => Boolean(value))
+          .map(([k, v]) => `${k}: ${v}`)
+          .join(" · ");
+        const parts = [p.roleTagline, p.bio, p.avatarUrl ? `avatar: ${p.avatarUrl}` : null, links].filter(Boolean);
+        return {
+          id: p.id,
+          entity: "profile",
+          label: "Profile",
+          title: p.displayName,
+          detail: parts.join(" — "),
+          createdAt: p.createdAt.toISOString(),
+        };
+      });
+    },
+  },
+  photo: {
+    table: photos,
+    label: "Photo",
+    revalidatePaths: ["/admin", "/memories"],
+    async fetchPending(db) {
+      const rows = await db
+        .select()
+        .from(photos)
+        .where(eq(photos.status, "pending"))
+        .orderBy(desc(photos.createdAt));
+
+      return rows.map((p) => ({
+        id: p.id,
+        entity: "photo",
+        label: "Photo",
+        title: p.caption,
+        detail: p.blobUrl,
+        createdAt: p.createdAt.toISOString(),
+      }));
+    },
+  },
+  milestone: {
+    table: milestones,
+    label: "Milestone",
+    revalidatePaths: ["/admin", "/", "/journey"],
+    async fetchPending(db) {
+      const rows = await db
+        .select()
+        .from(milestones)
+        .where(eq(milestones.status, "pending"))
+        .orderBy(desc(milestones.createdAt));
+
+      return rows.map((m) => ({
+        id: m.id,
+        entity: "milestone",
+        label: "Milestone",
+        title: `${m.displayDateLabel} — ${m.title}`,
+        detail: m.summary,
+        createdAt: m.createdAt.toISOString(),
+      }));
+    },
+  },
+  confession: {
+    table: confessions,
+    label: "Confession",
+    revalidatePaths: ["/admin", "/confessions"],
+    async fetchPending(db) {
+      // Strict projection: never select or return rateLimitHash.
+      const rows = await db
+        .select({
+          id: confessions.id,
+          body: confessions.body,
+          noteColor: confessions.noteColor,
+          createdAt: confessions.createdAt,
+        })
+        .from(confessions)
+        .where(eq(confessions.status, "pending"))
+        .orderBy(desc(confessions.createdAt));
+
+      return rows.map((c) => ({
+        id: c.id,
+        entity: "confession",
+        label: "Confession",
+        title: `Note (${c.noteColor})`,
+        detail: c.body,
+        createdAt: c.createdAt.toISOString(),
+      }));
+    },
+  },
+  guestbook: {
+    table: guestbookEntries,
+    label: "Guestbook Note",
+    revalidatePaths: ["/admin", "/guestbook"],
+    async fetchPending(db) {
+      const rows = await db
+        .select()
+        .from(guestbookEntries)
+        .where(eq(guestbookEntries.status, "pending"))
+        .orderBy(desc(guestbookEntries.createdAt));
+
+      return rows.map((g) => ({
+        id: g.id,
+        entity: "guestbook",
+        label: "Guestbook Note",
+        title: g.authorDisplayName,
+        detail: g.message,
+        createdAt: g.createdAt.toISOString(),
+      }));
+    },
+  },
+  timeCapsule: {
+    table: timeCapsuleLetters,
+    label: "Time Capsule Letter",
+    revalidatePaths: ["/admin", "/time-capsule"],
+    async fetchPending(db) {
+      const rows = await db
+        .select()
+        .from(timeCapsuleLetters)
+        .where(eq(timeCapsuleLetters.status, "pending"))
+        .orderBy(desc(timeCapsuleLetters.createdAt));
+
+      return rows.map((t) => ({
+        id: t.id,
+        entity: "timeCapsule",
+        label: "Time Capsule Letter",
+        title: `${t.title} (To: ${t.recipientLabel})`,
+        detail: `Reveals ${t.revealAt.toISOString().slice(0, 10)} — ${t.body}`,
+        createdAt: t.createdAt.toISOString(),
+      }));
+    },
+  },
+  nomination: {
+    table: awardNominations,
+    label: "Nomination",
+    revalidatePaths: ["/admin", "/hall-of-fame"],
+    async fetchPending(db) {
+      const rows = await db
+        .select({
+          id: awardNominations.id,
+          reason: awardNominations.reason,
+          createdAt: awardNominations.createdAt,
+          nomineeName: studentProfiles.displayName,
+          categoryTitle: awardCategories.title,
+        })
+        .from(awardNominations)
+        .innerJoin(studentProfiles, eq(awardNominations.nomineeProfileId, studentProfiles.id))
+        .innerJoin(awardCategories, eq(awardNominations.categoryId, awardCategories.id))
+        .where(eq(awardNominations.status, "pending"))
+        .orderBy(desc(awardNominations.createdAt));
+
+      return rows.map((n) => ({
+        id: n.id,
+        entity: "nomination",
+        label: "Nomination",
+        title: `${n.nomineeName} — ${n.categoryTitle}`,
+        detail: n.reason,
+        createdAt: n.createdAt.toISOString(),
+      }));
+    },
+  },
+  project: {
+    table: projects,
+    label: "Project",
+    revalidatePaths: ["/admin", "/projects"],
+    async fetchPending(db) {
+      const rows = await db
+        .select()
+        .from(projects)
+        .where(eq(projects.status, "pending"))
+        .orderBy(desc(projects.createdAt));
+
+      return rows.map((pr) => {
+        const links = [pr.repoUrl ? `repo: ${pr.repoUrl}` : null, pr.liveUrl ? `live: ${pr.liveUrl}` : null]
+          .filter(Boolean)
+          .join(" · ");
+        const parts = [pr.tagline, pr.description, links].filter(Boolean);
+        return {
+          id: pr.id,
+          entity: "project",
+          label: "Project",
+          title: pr.title,
+          detail: parts.join(" — "),
+          createdAt: pr.createdAt.toISOString(),
+        };
+      });
+    },
+  },
+};
 
 const allowlistSchema = z.object({
   email: z.string().email("Enter a valid email address."),
@@ -34,61 +264,32 @@ const allowlistSchema = z.object({
 
 export async function listPendingModerationItems() {
   const db = getDb();
-  const [
-    pendingProfiles,
-    pendingPhotos,
-    pendingMilestones,
-    pendingConfessions,
-    pendingGuestbook,
-    pendingCapsules,
-    pendingNominations,
-    pendingProjects,
-    allowlist,
-  ] = await Promise.all([
-    db.select().from(studentProfiles).where(eq(studentProfiles.status, "pending")).orderBy(desc(studentProfiles.createdAt)),
-    db.select().from(photos).where(eq(photos.status, "pending")).orderBy(desc(photos.createdAt)),
-    db.select().from(milestones).where(eq(milestones.status, "pending")).orderBy(desc(milestones.createdAt)),
-    db
-      .select({
-        id: confessions.id,
-        body: confessions.body,
-        noteColor: confessions.noteColor,
-        createdAt: confessions.createdAt,
-      })
-      .from(confessions)
-      .where(eq(confessions.status, "pending"))
-      .orderBy(desc(confessions.createdAt)),
-    db.select().from(guestbookEntries).where(eq(guestbookEntries.status, "pending")).orderBy(desc(guestbookEntries.createdAt)),
-    db.select().from(timeCapsuleLetters).where(eq(timeCapsuleLetters.status, "pending")).orderBy(desc(timeCapsuleLetters.createdAt)),
-    db.select().from(awardNominations).where(eq(awardNominations.status, "pending")).orderBy(desc(awardNominations.createdAt)),
-    db.select().from(projects).where(eq(projects.status, "pending")).orderBy(desc(projects.createdAt)),
+  const [entityQueues, allowlist] = await Promise.all([
+    Promise.all(
+      MODERATABLE_ENTITIES.map(async (entity) => [entity, await MODERATION_REGISTRY[entity].fetchPending(db)] as const)
+    ),
     db.select().from(batchAllowlist).orderBy(desc(batchAllowlist.createdAt)),
   ]);
 
+  const byEntity = Object.fromEntries(entityQueues) as Record<ModeratableEntity, ModerationQueueItem[]>;
+  const queue = MODERATABLE_ENTITIES.flatMap((entity) => byEntity[entity]);
+
   return {
-    pendingProfiles,
-    pendingPhotos,
-    pendingMilestones,
-    pendingConfessions,
-    pendingGuestbook,
-    pendingCapsules,
-    pendingNominations,
-    pendingProjects,
+    queue,
+    pendingProfiles: byEntity.profile,
+    pendingPhotos: byEntity.photo,
+    pendingMilestones: byEntity.milestone,
+    pendingConfessions: byEntity.confession,
+    pendingGuestbook: byEntity.guestbook,
+    pendingCapsules: byEntity.timeCapsule,
+    pendingNominations: byEntity.nomination,
+    pendingProjects: byEntity.project,
     allowlist,
   };
 }
 
 const moderateEntitySchema = z.object({
-  entity: z.enum([
-    "profile",
-    "photo",
-    "milestone",
-    "confession",
-    "guestbook",
-    "timeCapsule",
-    "nomination",
-    "project",
-  ]),
+  entity: z.enum(MODERATABLE_ENTITIES),
   id: z.string().uuid("Invalid item identifier."),
   decision: z.enum(["approved", "rejected"]),
 });
@@ -105,32 +306,27 @@ export async function moderateEntity(
   }
 
   const db = getDb();
-  const tableMap = {
-    profile: studentProfiles,
-    photo: photos,
-    milestone: milestones,
-    confession: confessions,
-    guestbook: guestbookEntries,
-    timeCapsule: timeCapsuleLetters,
-    nomination: awardNominations,
-    project: projects,
-  } as const;
+  const entry = MODERATION_REGISTRY[parsed.data.entity];
+  const target = entry.table;
 
-  if (!Object.hasOwn(tableMap, parsed.data.entity)) {
-    throw new ValidationError("Unsupported moderation entity.");
-  }
+  const updateValues = entry.hasUpdatedAt
+    ? { status: parsed.data.decision, moderatedBy: stewardUserId, updatedAt: new Date() }
+    : { status: parsed.data.decision, moderatedBy: stewardUserId };
 
-  const target = tableMap[parsed.data.entity];
   const [updated] = await db
     .update(target)
-    .set({ status: parsed.data.decision, moderatedBy: stewardUserId })
+    .set(updateValues)
     .where(eq(target.id, parsed.data.id))
     .returning({ id: target.id, status: target.status });
 
   if (!updated) {
     throw new NotFoundError(`${parsed.data.entity} item not found.`);
   }
-  return updated;
+
+  return {
+    ...updated,
+    revalidatePaths: entry.revalidatePaths,
+  };
 }
 
 export async function addAllowlistEntry(rawInput: z.input<typeof allowlistSchema>) {

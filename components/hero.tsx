@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowDown, ArrowUpRight, Camera, Check, Heart, Sparkles } from "lucide-react";
+import { KahanniLogo } from "@/components/kahanni-logo";
 
 const photos = [
   {
@@ -52,7 +53,9 @@ export function Hero() {
           </motion.h1>
 
           <p className="hero-malayalam">
-            Dr. പപ്പനും പിള്ളേരും <Heart size={21} fill="currentColor" aria-hidden="true" />
+            <KahanniLogo size={32} />
+            <span>Kahanni</span>
+            <Heart size={18} fill="currentColor" aria-hidden="true" />
           </p>
 
           <p className="hero-description">

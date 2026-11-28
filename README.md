@@ -1,4 +1,4 @@
-# Dr. പപ്പനും പിള്ളേരും — Digital Memory Book
+# KAHANNI — Digital Memory Book
 
 A scrapbook-inspired Next.js App Router foundation for the 2025 B.Tech CSE batch of TKM College of Engineering.
 
@@ -26,13 +26,29 @@ npm run dev
 
 Open http://localhost:3000.
 
-## Design tokens
+## Brand Identity & Design System
 
-- Paper: `#F6EEDC`
-- Sand: `#D9B98C`
-- Terracotta: `#A65E3F`
-- Olive: `#526B50`
-- Ink: `#34312D`
+Full company-standard brand and design documentation is maintained in [`docs/BRAND_GUIDELINES.md`](docs/BRAND_GUIDELINES.md).
+
+### Batch Identity — KAHANNI
+- **Name**: **KAHANNI** (2025 B.Tech CSE Batch, TKM College of Engineering, Kollam)
+- **Logo ("The Leaf-Nib Quill")**: An olive-green leaf (`#526B50`) whose negative-space central vein forms a fountain-pen nib above a terracotta clay (`#A65E3F`) ink dot and calligraphic flourish—symbolizing growth, TKMCE's green campus, and writing our shared story.
+- **Reusable SVG Component**: `components/kahanni-logo.tsx` (`<KahanniLogo size={40} tone="default" | "light" />`)
+- **Vector Favicon**: `app/icon.svg` (automatically served by Next.js App Router)
+
+### Design Tokens
+- Paper: `#F6EEDC` (`--paper`) / `#EEE1C9` (`--paper-deep`)
+- Sand: `#D9B98C` (`--sand`)
+- Terracotta Clay: `#A65E3F` (`--clay`) / `#87452F` (`--clay-dark`)
+- Olive: `#526B50` (`--olive`)
+- Ink: `#34312D` (`--ink`) / `#655B4E` (`--muted`)
+
+### Typography
+- **Brand Wordmark**: Dancing Script (`--font-brand` / `--brand-script`) — Title Case `Kahanni`
+- **Display Headlines**: Playfair Display (`--font-display`)
+- **Body / UI**: DM Sans (`--font-body`)
+- **Handwritten Notes & Captions**: Caveat (`--font-hand`)
+- **Malayalam Script Support**: Noto Serif Malayalam (`--font-malayalam`)
 
 ## Next stages
 

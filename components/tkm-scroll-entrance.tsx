@@ -15,6 +15,7 @@ import {
   useTransform,
 } from "framer-motion";
 import { ArrowDown, Volume2, VolumeX } from "lucide-react";
+import { KahanniLogo } from "@/components/kahanni-logo";
 
 const TOTAL_FRAMES = 120;
 const INITIAL_PRELOAD_COUNT = 20;
@@ -565,7 +566,7 @@ function TkmScrollEntranceStage({
               />
             </div>
             <p className="mt-2.5 text-right font-[family-name:var(--hand)] text-[19px] leading-none text-[#53483b] md:hidden">
-              Dr. പപ്പനും പിള്ളേരും — where it all began
+              <span className="font-[family-name:var(--brand-script)] text-[22px] font-bold">Kahanni</span> — where our story began
             </p>
           </div>
 
@@ -578,12 +579,13 @@ function TkmScrollEntranceStage({
               <h1 className="mt-3 font-[family-name:var(--display)] text-[52px] font-medium leading-[1.08] tracking-[-0.02em] text-[#fffaf0]">
                 Our batch’s first day of college.
               </h1>
-              <p className="mt-3 text-[22px] text-[#f6eedc]">
-                <span className="font-[family-name:var(--malayalam)] font-semibold">
-                  Dr. പപ്പനും പിള്ളേരും
+              <p className="mt-3 inline-flex items-center justify-center gap-2.5 text-[#f6eedc]">
+                <KahanniLogo size={30} tone="light" />
+                <span className="font-[family-name:var(--brand-script)] text-[38px] font-bold leading-none">
+                  Kahanni
                 </span>{" "}
                 <span className="font-[family-name:var(--hand)] text-[28px] text-[#f3ddc0]">
-                  — where it all began.
+                  — where our story began.
                 </span>
               </p>
             </div>
@@ -696,11 +698,12 @@ function TkmScrollEntranceStage({
               <span className="font-[family-name:var(--body)] text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#87452f]">
                 2025 B.TECH CSE · TKMCE
               </span>
-              <p className="mt-2 font-[family-name:var(--malayalam)] text-[26px] font-semibold leading-[1.3] text-[#2f231b]">
-                Dr. പപ്പനും പിള്ളേരും
+              <p className="mt-2 inline-flex items-center gap-2 font-[family-name:var(--brand-script)] text-[38px] font-bold leading-none text-[#2f231b]">
+                <KahanniLogo size={28} />
+                <span>Kahanni</span>
               </p>
               <span className="mt-0.5 font-[family-name:var(--hand)] text-[24px] leading-tight text-[#87452f]">
-                — where it all began.
+                — where our story began.
               </span>
             </motion.div>
           </div>
@@ -790,11 +793,12 @@ function TkmScrollEntranceStage({
             className="pointer-events-none absolute inset-x-0 bottom-20 z-30 hidden flex-col items-center px-8 text-center md:flex"
           >
             <div className="rounded-xl border border-[#fffaf0]/18 bg-[#22150e]/42 px-8 py-5 backdrop-blur-sm">
-              <p className="font-[family-name:var(--malayalam)] text-[clamp(28px,3.2vw,42px)] font-semibold leading-[1.3] text-[#fffaf0] drop-shadow-[0_2px_14px_rgba(0,0,0,0.45)]">
-                Dr. പപ്പനും പിള്ളേരും
+              <p className="inline-flex items-center justify-center gap-3 font-[family-name:var(--brand-script)] text-[clamp(42px,4.6vw,58px)] font-bold leading-none text-[#fffaf0] drop-shadow-[0_2px_14px_rgba(0,0,0,0.45)]">
+                <KahanniLogo size={40} tone="light" />
+                <span>Kahanni</span>
               </p>
-              <p className="mt-1 font-[family-name:var(--hand)] text-[clamp(26px,2.8vw,34px)] leading-tight text-[#f3ddc0]">
-                — where it all began.
+              <p className="mt-1.5 font-[family-name:var(--hand)] text-[clamp(26px,2.8vw,34px)] leading-tight text-[#f3ddc0]">
+                — where our story began.
               </p>
             </div>
           </motion.div>

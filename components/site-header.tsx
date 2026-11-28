@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Menu, X, ChevronDown, Heart } from "lucide-react";
+import { KahanniLogo } from "@/components/kahanni-logo";
 
 const links = [
   { href: "/people", label: "People" },
@@ -24,9 +25,11 @@ export function SiteHeader() {
     <header className="site-header">
       <div className="nav-shell">
         <Link href="/" className="brand" onClick={() => setOpen(false)}>
-          <span className="brand-mark">Dr.</span>
+          <span className="brand-mark">
+            <KahanniLogo size={28} />
+          </span>
           <span className="brand-name">
-            പപ്പനും പിള്ളേരും
+            Kahanni
             <small>THE 2025 CSE MEMORY BOOK</small>
           </span>
         </Link>
@@ -53,6 +56,10 @@ export function SiteHeader() {
 
           <Link className="nav-cta" href="/guestbook" onClick={() => setOpen(false)}>
             Leave a note <Heart size={14} aria-hidden="true" />
+          </Link>
+
+          <Link href="/login" onClick={() => setOpen(false)}>
+            Sign in
           </Link>
         </nav>
 

@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   motion,
   useReducedMotion,
@@ -13,6 +19,10 @@ import { ArrowDown } from "lucide-react";
 const TOTAL_FRAMES = 120;
 const INITIAL_PRELOAD_COUNT = 20;
 const BATCH_SIZE = 10;
+const SEEN_STORAGE_KEY = "tkm-walkin-seen";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function getFrameUrl(index: number): string {
   const num = String(index + 1).padStart(3, "0");
@@ -20,9 +30,55 @@ function getFrameUrl(index: number): string {
 }
 
 export function TkmScrollEntrance() {
+  const [dismissed, setDismissed] = useState(false);
+  const pendingScrollAdjustRef = useRef<number>(0);
+
+  // If the visitor already walked through the entrance in this session, skip it before paint
+  useIsomorphicLayoutEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(SEEN_STORAGE_KEY) === "1") {
+        setDismissed(true);
+      }
+    } catch {
+      // Ignore storage errors in restricted browsing modes
+    }
+  }, []);
+
+  // Compensate scrollY instantaneously before paint so Hero stays locked in place
+  useIsomorphicLayoutEffect(() => {
+    if (!dismissed || pendingScrollAdjustRef.current <= 0) return;
+    const adjust = pendingScrollAdjustRef.current;
+    pendingScrollAdjustRef.current = 0;
+    window.scrollTo({
+      top: Math.max(0, window.scrollY - adjust),
+      behavior: "instant" as ScrollBehavior,
+    });
+  }, [dismissed]);
+
+  const handleComplete = useCallback((sectionHeight: number) => {
+    try {
+      window.sessionStorage.setItem(SEEN_STORAGE_KEY, "1");
+    } catch {
+      // Ignore storage errors
+    }
+    pendingScrollAdjustRef.current = sectionHeight;
+    setDismissed(true);
+  }, []);
+
+  if (dismissed) return null;
+
+  return <TkmScrollEntranceStage onComplete={handleComplete} />;
+}
+
+function TkmScrollEntranceStage({
+  onComplete,
+}: {
+  onComplete: (sectionHeight: number) => void;
+}) {
   const reduceMotion = useReducedMotion();
   const containerRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const completedRef = useRef<boolean>(false);
   const imagesRef = useRef<(HTMLImageElement | null)[]>(
     new Array(TOTAL_FRAMES).fill(null)
   );
@@ -304,6 +360,23 @@ export function TkmScrollEntrance() {
     return () => unsubscribe();
   }, [frameIndexMotion, reduceMotion, scheduleDraw]);
 
+  // Once the visitor scrolls completely past the entrance into the site, retire it seamlessly
+  useEffect(() => {
+    const checkPassed = () => {
+      if (completedRef.current) return;
+      const el = containerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom <= 0) {
+        completedRef.current = true;
+        onComplete(el.offsetHeight);
+      }
+    };
+
+    window.addEventListener("scroll", checkPassed, { passive: true });
+    return () => window.removeEventListener("scroll", checkPassed);
+  }, [onComplete]);
+
   // Reduced-motion clean static presentation
   if (reduceMotion) {
     return (
@@ -440,10 +513,7 @@ export function TkmScrollEntrance() {
             </div>
 
             {/* Mobile Polaroid Footnote Caption */}
-            <div className="mt-2.5 flex items-center justify-between px-1 md:hidden">
-              <span className="font-[family-name:var(--body)] text-[10px] font-semibold uppercase tracking-[0.14em] text-[#655b4e]">
-                TKMCE MAIN GATE
-              </span>
+            <div className="mt-2.5 flex items-center justify-end px-1 md:hidden">
               <span className="font-[family-name:var(--hand)] text-[19px] leading-none text-[#53483b]">
                 walk right in ♡
               </span>

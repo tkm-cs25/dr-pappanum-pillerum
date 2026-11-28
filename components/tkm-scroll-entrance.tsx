@@ -21,7 +21,7 @@ const INITIAL_PRELOAD_COUNT = 20;
 const BATCH_SIZE = 10;
 const SEEN_STORAGE_KEY = "tkm-walkin-seen";
 const AUDIO_SRC = "/audio/tkm-morning.mp3";
-const MAX_AUDIO_VOLUME = 0.6;
+const MAX_AUDIO_VOLUME = 0.85;
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -92,6 +92,7 @@ function TkmScrollEntranceStage({
 
   // Nostalgic morning birds & campus ambiance audio state
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const soundButtonRef = useRef<HTMLButtonElement | null>(null);
   const userMutedRef = useRef<boolean>(false);
   const progressRef = useRef<number>(0);
   const [isMuted, setIsMuted] = useState(false);
@@ -420,7 +421,14 @@ function TkmScrollEntranceStage({
       }
     };
 
-    function onGesture() {
+    function onGesture(e: Event) {
+      if (
+        soundButtonRef.current &&
+        e.target instanceof Node &&
+        soundButtonRef.current.contains(e.target)
+      ) {
+        return;
+      }
       tryStartAudio();
     }
 
@@ -621,29 +629,37 @@ function TkmScrollEntranceStage({
           className="absolute right-4 top-4 z-40 md:right-6 md:top-5"
         >
           <button
+            ref={soundButtonRef}
             type="button"
             onClick={handleToggleSound}
             aria-label={
-              isMuted
-                ? "Unmute campus morning sound"
-                : "Mute campus morning sound"
+              isPlaying
+                ? "Mute campus morning sound"
+                : "Play campus morning sound"
             }
-            aria-pressed={!isMuted}
-            className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border border-[#34312d]/20 bg-[#f6eedc]/88 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#34312d] shadow-[0_4px_16px_rgba(44,28,16,0.12)] backdrop-blur-md transition-colors hover:bg-[#fffaf0] md:px-4 md:py-2 md:text-[11.5px]"
+            aria-pressed={isPlaying}
+            className={`inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] shadow-[0_4px_16px_rgba(44,28,16,0.14)] backdrop-blur-md transition-colors md:px-4 md:py-2 md:text-[11.5px] ${
+              isPlaying
+                ? "border-[#34312d]/20 bg-[#f6eedc]/88 text-[#34312d] hover:bg-[#fffaf0]"
+                : isMuted
+                  ? "border-[#34312d]/20 bg-[#f6eedc]/82 text-[#655b4e] hover:bg-[#fffaf0]"
+                  : "border-[#a65e3f]/40 bg-[#a65e3f] text-[#fff8ef] hover:bg-[#87452f]"
+            }`}
           >
-            {isMuted ? (
+            {isPlaying ? (
+              <>
+                <Volume2 size={14} aria-hidden="true" className="text-[#a65e3f]" />
+                <span>Sound on</span>
+              </>
+            ) : isMuted ? (
               <>
                 <VolumeX size={14} aria-hidden="true" className="text-[#655b4e]" />
                 <span>Muted</span>
               </>
             ) : (
               <>
-                <Volume2
-                  size={14}
-                  aria-hidden="true"
-                  className={`text-[#a65e3f] ${isPlaying ? "" : "animate-pulse"}`}
-                />
-                <span>Sound on</span>
+                <Volume2 size={14} aria-hidden="true" className="animate-pulse" />
+                <span>Tap for sound</span>
               </>
             )}
           </button>

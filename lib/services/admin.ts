@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import {
@@ -12,9 +12,11 @@ import {
   projects,
   studentProfiles,
   timeCapsuleLetters,
+  user,
 } from "@/lib/db/schema";
 import { NotFoundError, ValidationError } from "@/lib/db/errors";
 import { normalizeEmail } from "@/lib/auth/allowlist";
+import { createCredentialUserWithoutSession } from "@/lib/auth/provision";
 
 export const MODERATABLE_ENTITIES = [
   "profile",
@@ -89,7 +91,7 @@ const MODERATION_REGISTRY: Record<ModeratableEntity, ModerationRegistryEntry> = 
   photo: {
     table: photos,
     label: "Photo",
-    revalidatePaths: ["/admin", "/memories"],
+    revalidatePaths: ["/admin", "/", "/memories"],
     async fetchPending(db) {
       const rows = await db
         .select()
@@ -229,7 +231,7 @@ const MODERATION_REGISTRY: Record<ModeratableEntity, ModerationRegistryEntry> = 
   project: {
     table: projects,
     label: "Project",
-    revalidatePaths: ["/admin", "/projects"],
+    revalidatePaths: ["/admin", "/", "/projects"],
     async fetchPending(db) {
       const rows = await db
         .select()
@@ -255,6 +257,18 @@ const MODERATION_REGISTRY: Record<ModeratableEntity, ModerationRegistryEntry> = 
   },
 };
 
+export interface BatchmateAccessRow {
+  id: string;
+  name: string;
+  email: string;
+  role: "batchmate" | "steward";
+}
+
+export interface AllowlistSummary {
+  total: number;
+  claimed: number;
+}
+
 const allowlistSchema = z.object({
   email: z.string().email("Enter a valid email address."),
   fullName: z.string().trim().min(2).max(80),
@@ -264,12 +278,33 @@ const allowlistSchema = z.object({
 
 export async function listPendingModerationItems() {
   const db = getDb();
-  const [entityQueues, allowlist] = await Promise.all([
+  const [entityQueues, allowlist, users] = await Promise.all([
     Promise.all(
       MODERATABLE_ENTITIES.map(async (entity) => [entity, await MODERATION_REGISTRY[entity].fetchPending(db)] as const)
     ),
     db.select().from(batchAllowlist).orderBy(desc(batchAllowlist.createdAt)),
+    db
+      .select({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      })
+      .from(user)
+      .orderBy(desc(user.role), asc(user.name)),
   ]);
+
+  const batchmates: BatchmateAccessRow[] = users.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    role: u.role,
+  }));
+
+  const allowlistSummary: AllowlistSummary = {
+    total: allowlist.length,
+    claimed: allowlist.filter((row) => Boolean(row.claimedByUserId)).length,
+  };
 
   const byEntity = Object.fromEntries(entityQueues) as Record<ModeratableEntity, ModerationQueueItem[]>;
   const queue = MODERATABLE_ENTITIES.flatMap((entity) => byEntity[entity]);
@@ -285,6 +320,8 @@ export async function listPendingModerationItems() {
     pendingNominations: byEntity.nomination,
     pendingProjects: byEntity.project,
     allowlist,
+    allowlistSummary,
+    batchmates,
   };
 }
 
@@ -310,7 +347,7 @@ export async function moderateEntity(
   const target = entry.table;
 
   const updateValues = entry.hasUpdatedAt
-    ? { status: parsed.data.decision, moderatedBy: stewardUserId, updatedAt: new Date() }
+    ? { status: parsed.data.decision, moderatedBy: stewardUserId, updatedAt: sql`now()` as unknown as Date }
     : { status: parsed.data.decision, moderatedBy: stewardUserId };
 
   const [updated] = await db
@@ -335,13 +372,27 @@ export async function addAllowlistEntry(rawInput: z.input<typeof allowlistSchema
     throw new ValidationError(parsed.error.issues[0]?.message ?? "Invalid allowlist entry.");
   }
 
+  const normalizedEmail = normalizeEmail(parsed.data.email);
+  const normalizedRoll = parsed.data.rollNumber?.trim().toUpperCase() || null;
+
   const db = getDb();
+  if (normalizedRoll) {
+    const [existingRoll] = await db
+      .select({ id: batchAllowlist.id })
+      .from(batchAllowlist)
+      .where(eq(batchAllowlist.rollNumber, normalizedRoll))
+      .limit(1);
+    if (existingRoll) {
+      throw new ValidationError("That roll number is already on the batch allowlist.");
+    }
+  }
+
   const [created] = await db
     .insert(batchAllowlist)
     .values({
-      email: normalizeEmail(parsed.data.email),
+      email: normalizedEmail,
       fullName: parsed.data.fullName,
-      rollNumber: parsed.data.rollNumber || null,
+      rollNumber: normalizedRoll,
       defaultRole: parsed.data.defaultRole,
     })
     .onConflictDoNothing({ target: batchAllowlist.email })
@@ -351,4 +402,70 @@ export async function addAllowlistEntry(rawInput: z.input<typeof allowlistSchema
     throw new ValidationError("That email is already on the batch allowlist.");
   }
   return created;
+}
+
+export async function provisionBatchmate(rawInput: z.input<typeof allowlistSchema>) {
+  const rawRoll = typeof rawInput.rollNumber === "string" ? rawInput.rollNumber.trim().toUpperCase() : "";
+  if (rawRoll && rawRoll.length < 8) {
+    throw new ValidationError("Class Roll Number must be at least 8 characters.");
+  }
+
+  const entry = await addAllowlistEntry({ ...rawInput, rollNumber: rawRoll });
+
+  if (!entry.rollNumber) {
+    return { entry, accountProvisioned: false };
+  }
+
+  const db = getDb();
+  try {
+    await createCredentialUserWithoutSession({
+      name: entry.fullName,
+      email: entry.email,
+      password: entry.rollNumber,
+      role: entry.defaultRole,
+    });
+  } catch (err) {
+    await db.delete(batchAllowlist).where(eq(batchAllowlist.id, entry.id)).catch(() => {});
+    throw err;
+  }
+
+  return { entry, accountProvisioned: true };
+}
+
+const updateRoleSchema = z.object({
+  targetUserId: z.string().trim().min(1, "Invalid batchmate identifier."),
+  newRole: z.enum(["batchmate", "steward"]),
+});
+
+export async function updateBatchmateRole(
+  targetUserId: string,
+  newRole: "batchmate" | "steward",
+  actingStewardUserId: string
+) {
+  const parsed = updateRoleSchema.safeParse({ targetUserId, newRole });
+  if (!parsed.success) {
+    throw new ValidationError(parsed.error.issues[0]?.message ?? "Invalid role update.");
+  }
+
+  if (parsed.data.targetUserId === actingStewardUserId && parsed.data.newRole === "batchmate") {
+    throw new ValidationError("You cannot remove your own Steward access.");
+  }
+
+  const db = getDb();
+  const [updated] = await db
+    .update(user)
+    .set({ role: parsed.data.newRole, updatedAt: sql`now()` })
+    .where(eq(user.id, parsed.data.targetUserId))
+    .returning({ id: user.id, name: user.name, email: user.email, role: user.role });
+
+  if (!updated) {
+    throw new NotFoundError("Batchmate account not found.");
+  }
+
+  await db
+    .update(batchAllowlist)
+    .set({ defaultRole: parsed.data.newRole })
+    .where(eq(batchAllowlist.email, updated.email));
+
+  return updated;
 }

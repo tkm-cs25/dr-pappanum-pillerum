@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { studentProfiles, type ProfileSocials } from "@/lib/db/schema";
@@ -96,7 +96,7 @@ export async function upsertStudentProfile(userId: string, rawInput: UpsertProfi
         socialsJson: socials,
         consentApproved: true,
         status: "pending",
-        updatedAt: new Date(),
+        updatedAt: sql`now()`,
       })
       .where(eq(studentProfiles.id, existing.id))
       .returning();

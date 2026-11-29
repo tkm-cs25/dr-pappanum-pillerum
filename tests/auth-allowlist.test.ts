@@ -5,20 +5,23 @@ import { batchAllowlist, user } from "@/lib/db/schema";
 import { getAuth } from "@/lib/auth";
 import { ForbiddenError, UnauthorizedError, ValidationError } from "@/lib/db/errors";
 import { assertBatchmateSession, assertStewardSession } from "@/lib/auth/session";
-import { addAllowlistEntry } from "@/lib/services/admin";
+import { addAllowlistEntry, provisionBatchmate, updateBatchmateRole } from "@/lib/services/admin";
 
 const stamp = Date.now();
 const TEST_ALLOWED_EMAIL = `test-batchmate-${stamp}@tkmce.ac.in`;
 const TEST_STEWARD_EMAIL = `test-steward-${stamp}@tkmce.ac.in`;
+const TEST_DUP_EMAIL = `test-dup-${stamp}@tkmce.ac.in`;
+const TEST_PROVISIONED_EMAIL = `test-provisioned-${stamp}@tkmce.ac.in`;
+const TEST_PROVISIONED_ROLL = `B25T${String(stamp).slice(-4)}`;
 const TEST_DENIED_EMAIL = `outsider-${stamp}@example.com`;
 
 describe("Better Auth allowlist gate and Steward RBAC", () => {
   afterAll(async () => {
     const db = getDb();
-    await db.delete(user).where(eq(user.email, TEST_ALLOWED_EMAIL));
-    await db.delete(batchAllowlist).where(eq(batchAllowlist.email, TEST_ALLOWED_EMAIL));
-    await db.delete(user).where(eq(user.email, TEST_STEWARD_EMAIL));
-    await db.delete(batchAllowlist).where(eq(batchAllowlist.email, TEST_STEWARD_EMAIL));
+    for (const email of [TEST_ALLOWED_EMAIL, TEST_STEWARD_EMAIL, TEST_DUP_EMAIL, TEST_PROVISIONED_EMAIL]) {
+      await db.delete(user).where(eq(user.email, email));
+      await db.delete(batchAllowlist).where(eq(batchAllowlist.email, email));
+    }
   });
 
   it("test_signUp_nonAllowlistedEmail_isRejected", async () => {
@@ -108,12 +111,57 @@ describe("Better Auth allowlist gate and Steward RBAC", () => {
   });
 
   it("test_allowlistCreation_duplicateEmail_throwsValidationError", async () => {
+    await addAllowlistEntry({
+      email: TEST_DUP_EMAIL,
+      fullName: "Original Batchmate",
+      defaultRole: "batchmate",
+    });
+
     await expect(
       addAllowlistEntry({
-        email: TEST_STEWARD_EMAIL.toUpperCase(),
-        fullName: "Duplicate Steward",
+        email: TEST_DUP_EMAIL.toUpperCase(),
+        fullName: "Duplicate Batchmate",
         defaultRole: "batchmate",
       })
     ).rejects.toThrow(ValidationError);
+  });
+
+  it("test_provisionBatchmate_and_updateBatchmateRole_enablesDirectSignInAndStewardPromotion", async () => {
+    const { accountProvisioned } = await provisionBatchmate({
+      email: TEST_PROVISIONED_EMAIL,
+      fullName: "Provisioned Batchmate",
+      rollNumber: TEST_PROVISIONED_ROLL.toLowerCase(),
+      defaultRole: "batchmate",
+    });
+    expect(accountProvisioned).toBe(true);
+
+    await expect(
+      addAllowlistEntry({
+        email: `another-${stamp}@tkmce.ac.in`,
+        fullName: "Duplicate Roll",
+        rollNumber: TEST_PROVISIONED_ROLL,
+        defaultRole: "batchmate",
+      })
+    ).rejects.toThrow(ValidationError);
+
+    const auth = getAuth();
+    const signedIn = await auth.api.signInEmail({
+      body: {
+        email: TEST_PROVISIONED_EMAIL,
+        password: TEST_PROVISIONED_ROLL,
+      },
+    });
+    expect(signedIn.user.email).toBe(TEST_PROVISIONED_EMAIL);
+    expect((signedIn.user as { role?: string }).role).toBe("batchmate");
+
+    const promoted = await updateBatchmateRole(signedIn.user.id, "steward", "other-steward-id");
+    expect(promoted.role).toBe("steward");
+
+    await expect(
+      updateBatchmateRole(signedIn.user.id, "batchmate", signedIn.user.id)
+    ).rejects.toThrow(ValidationError);
+
+    const demoted = await updateBatchmateRole(signedIn.user.id, "batchmate", "other-steward-id");
+    expect(demoted.role).toBe("batchmate");
   });
 });

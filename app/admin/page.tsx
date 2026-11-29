@@ -31,15 +31,20 @@ export default async function AdminPage() {
     );
   }
 
-  const { queue, allowlist } = await listPendingModerationItems();
+  const { queue, allowlistSummary, batchmates } = await listPendingModerationItems();
 
   return (
     <ScrapbookShell
       eyebrow={`STEWARD CONTROL ROOM · ${session.user.name.toUpperCase()}`}
       title="Keep the scrapbook kind and real."
-      description="Approve or reject batch submissions and manage the 2025 CSE allowlist."
+      description="Approve or reject batch submissions, manage Stewards, and add batchmates."
     >
-      <AdminModerationPanel queue={queue} allowlist={allowlist} />
+      <AdminModerationPanel
+        queue={queue}
+        allowlistSummary={allowlistSummary}
+        batchmates={batchmates}
+        currentUserId={session.user.id}
+      />
     </ScrapbookShell>
   );
 }

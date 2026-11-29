@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth/session";
 import { getProfileByUserId, listApprovedProfiles } from "@/lib/services/people";
 import { ScrapbookShell } from "@/components/scrapbook-shell";
 import { ProfileForm } from "@/components/profile-form";
+import { ChangePasswordCard } from "@/components/change-password-card";
 
 function getInitials(name: string): string {
   return name
@@ -31,7 +32,11 @@ export default async function PeoplePage() {
           <Link href="/login" className="text-sm font-medium text-[#A65E3F] underline">
             Sign in to add yours
           </Link>
-        ) : null
+        ) : (
+          <Link href="/account" className="text-sm font-medium text-[#A65E3F] underline">
+            Account &amp; Password
+          </Link>
+        )
       }
     >
       {profiles.length === 0 ? (
@@ -59,7 +64,12 @@ export default async function PeoplePage() {
         </div>
       )}
 
-      {session && <ProfileForm existing={myProfile} />}
+      {session && (
+        <div className="space-y-8">
+          <ProfileForm existing={myProfile} />
+          <ChangePasswordCard />
+        </div>
+      )}
     </ScrapbookShell>
   );
 }

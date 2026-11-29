@@ -17,12 +17,20 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
     try {
-      const res = await authClient.signIn.email({
-        email: email.trim().toLowerCase(),
-        password: password.trim().toUpperCase(),
+      const trimmedEmail = email.trim().toLowerCase();
+      const trimmedPassword = password.trim();
+      let res = await authClient.signIn.email({
+        email: trimmedEmail,
+        password: trimmedPassword,
       });
+      if (res.error && trimmedPassword !== trimmedPassword.toUpperCase()) {
+        res = await authClient.signIn.email({
+          email: trimmedEmail,
+          password: trimmedPassword.toUpperCase(),
+        });
+      }
       if (res.error) {
-        setError(res.error.message ?? "Invalid TKMCE email or roll number.");
+        setError(res.error.message ?? "Invalid TKMCE email or password.");
         return;
       }
       router.push("/people");
@@ -43,7 +51,8 @@ export default function LoginPage() {
       <div className="mx-auto max-w-md rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 shadow-sm">
         <p className="mb-5 rounded-lg border border-[#D9B98C]/70 bg-[#EFE4CC]/60 px-3.5 py-2.5 text-xs leading-relaxed text-[#5C5349]">
           Use your admission email (e.g. <strong className="text-[#34312D]">250000@tkmce.ac.in</strong>) and your
-          Class Roll Number (e.g. <strong className="text-[#34312D]">B25CSB00</strong>) as your password.
+          password (initially your Class Roll Number, e.g. <strong className="text-[#34312D]">B25CSB00</strong>). You
+          can change your password anytime after signing in.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">

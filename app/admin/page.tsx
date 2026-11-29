@@ -38,6 +38,11 @@ export default async function AdminPage() {
       eyebrow={`STEWARD CONTROL ROOM · ${session.user.name.toUpperCase()}`}
       title="Keep the scrapbook kind and real."
       description="Approve or reject batch submissions, manage Stewards, and add batchmates."
+      headerRight={
+        <Link href="/account" className="text-sm font-medium text-[#A65E3F] underline">
+          Change password
+        </Link>
+      }
     >
       <AdminModerationPanel
         queue={queue}

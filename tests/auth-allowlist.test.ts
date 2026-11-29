@@ -163,5 +163,42 @@ describe("Better Auth allowlist gate and Steward RBAC", () => {
 
     const demoted = await updateBatchmateRole(signedIn.user.id, "batchmate", "other-steward-id");
     expect(demoted.role).toBe("batchmate");
+
+    const signInRes = await auth.api.signInEmail({
+      body: {
+        email: TEST_PROVISIONED_EMAIL,
+        password: TEST_PROVISIONED_ROLL,
+      },
+      asResponse: true,
+    });
+    const setCookie = signInRes.headers.get("set-cookie");
+    expect(setCookie).toBeTruthy();
+
+    const newMixedPassword = `MyNewPass!${String(stamp).slice(-4)}`;
+    await auth.api.changePassword({
+      body: {
+        currentPassword: TEST_PROVISIONED_ROLL,
+        newPassword: newMixedPassword,
+        revokeOtherSessions: true,
+      },
+      headers: new Headers({ cookie: setCookie! }),
+    });
+
+    await expect(
+      auth.api.signInEmail({
+        body: {
+          email: TEST_PROVISIONED_EMAIL,
+          password: TEST_PROVISIONED_ROLL,
+        },
+      })
+    ).rejects.toThrow();
+
+    const reSignedIn = await auth.api.signInEmail({
+      body: {
+        email: TEST_PROVISIONED_EMAIL,
+        password: newMixedPassword,
+      },
+    });
+    expect(reSignedIn.user.email).toBe(TEST_PROVISIONED_EMAIL);
   });
 });

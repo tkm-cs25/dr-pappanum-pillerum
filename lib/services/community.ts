@@ -138,11 +138,20 @@ export async function listApprovedGuestbookEntries() {
 
 export async function submitTimeCapsuleLetter(
   userId: string,
-  rawInput: z.input<typeof timeCapsuleSchema>
+  rawInput: z.input<typeof timeCapsuleSchema>,
+  options?: { now?: Date }
 ) {
   const parsed = timeCapsuleSchema.safeParse(rawInput);
   if (!parsed.success) {
     throw new ValidationError(parsed.error.issues[0]?.message ?? "Invalid time capsule letter.");
+  }
+
+  const referenceNow = options?.now ?? new Date();
+  if (parsed.data.revealAt.getTime() <= referenceNow.getTime()) {
+    throw new ValidationError("Choose a future reveal date for your time capsule letter.");
+  }
+  if (parsed.data.revealAt.getUTCFullYear() > 2100) {
+    throw new ValidationError("Reveal date must be in or before the year 2100.");
   }
 
   const db = getDb();
@@ -188,6 +197,44 @@ export async function countSealedTimeCapsules(now = new Date()): Promise<number>
   const [row] = await db
     .select({ total: count() })
     .from(timeCapsuleLetters)
-    .where(and(eq(timeCapsuleLetters.status, "approved"), gt(timeCapsuleLetters.revealAt, now)));
+    .where(
+      and(
+        eq(timeCapsuleLetters.status, "approved"),
+        eq(timeCapsuleLetters.isPublicOnReveal, true),
+        gt(timeCapsuleLetters.revealAt, now)
+      )
+    );
   return row?.total ?? 0;
+}
+
+export async function listMyTimeCapsules(userId: string, now = new Date()) {
+  const db = getDb();
+  const rows = await db
+    .select({
+      id: timeCapsuleLetters.id,
+      recipientLabel: timeCapsuleLetters.recipientLabel,
+      title: timeCapsuleLetters.title,
+      body: timeCapsuleLetters.body,
+      revealAt: timeCapsuleLetters.revealAt,
+      isPublicOnReveal: timeCapsuleLetters.isPublicOnReveal,
+      status: timeCapsuleLetters.status,
+      createdAt: timeCapsuleLetters.createdAt,
+    })
+    .from(timeCapsuleLetters)
+    .where(eq(timeCapsuleLetters.authorUserId, userId))
+    .orderBy(desc(timeCapsuleLetters.createdAt));
+
+  return rows.map((row) => {
+    const isUnlocked = row.revealAt.getTime() <= now.getTime();
+    return {
+      id: row.id,
+      recipientLabel: row.recipientLabel,
+      title: row.title,
+      body: isUnlocked ? row.body : null,
+      revealAt: row.revealAt,
+      isPublicOnReveal: row.isPublicOnReveal,
+      status: row.status,
+      isUnlocked,
+    };
+  });
 }

@@ -1,4 +1,6 @@
-import { asc, desc, eq, sql } from "drizzle-orm";
+import crypto from "crypto";
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { del } from "@vercel/blob";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import {
@@ -69,7 +71,8 @@ const MODERATION_REGISTRY: Record<ModeratableEntity, ModerationRegistryEntry> = 
         .select()
         .from(studentProfiles)
         .where(eq(studentProfiles.status, "pending"))
-        .orderBy(desc(studentProfiles.createdAt));
+        .orderBy(desc(studentProfiles.createdAt))
+        .limit(100);
 
       return rows.map((p) => {
         const links = Object.entries(p.socialsJson ?? {})
@@ -97,7 +100,8 @@ const MODERATION_REGISTRY: Record<ModeratableEntity, ModerationRegistryEntry> = 
         .select()
         .from(photos)
         .where(eq(photos.status, "pending"))
-        .orderBy(desc(photos.createdAt));
+        .orderBy(desc(photos.createdAt))
+        .limit(100);
 
       return rows.map((p) => ({
         id: p.id,
@@ -118,7 +122,8 @@ const MODERATION_REGISTRY: Record<ModeratableEntity, ModerationRegistryEntry> = 
         .select()
         .from(milestones)
         .where(eq(milestones.status, "pending"))
-        .orderBy(desc(milestones.createdAt));
+        .orderBy(desc(milestones.createdAt))
+        .limit(100);
 
       return rows.map((m) => ({
         id: m.id,
@@ -145,7 +150,8 @@ const MODERATION_REGISTRY: Record<ModeratableEntity, ModerationRegistryEntry> = 
         })
         .from(confessions)
         .where(eq(confessions.status, "pending"))
-        .orderBy(desc(confessions.createdAt));
+        .orderBy(desc(confessions.createdAt))
+        .limit(100);
 
       return rows.map((c) => ({
         id: c.id,
@@ -163,16 +169,25 @@ const MODERATION_REGISTRY: Record<ModeratableEntity, ModerationRegistryEntry> = 
     revalidatePaths: ["/admin", "/guestbook"],
     async fetchPending(db) {
       const rows = await db
-        .select()
+        .select({
+          id: guestbookEntries.id,
+          authorDisplayName: guestbookEntries.authorDisplayName,
+          message: guestbookEntries.message,
+          createdAt: guestbookEntries.createdAt,
+          accountName: user.name,
+          accountEmail: user.email,
+        })
         .from(guestbookEntries)
+        .innerJoin(user, eq(guestbookEntries.authorUserId, user.id))
         .where(eq(guestbookEntries.status, "pending"))
-        .orderBy(desc(guestbookEntries.createdAt));
+        .orderBy(desc(guestbookEntries.createdAt))
+        .limit(100);
 
       return rows.map((g) => ({
         id: g.id,
         entity: "guestbook",
         label: "Guestbook Note",
-        title: g.authorDisplayName,
+        title: `${g.authorDisplayName} (Account: ${g.accountName} · ${g.accountEmail})`,
         detail: g.message,
         createdAt: g.createdAt.toISOString(),
       }));
@@ -187,14 +202,15 @@ const MODERATION_REGISTRY: Record<ModeratableEntity, ModerationRegistryEntry> = 
         .select()
         .from(timeCapsuleLetters)
         .where(eq(timeCapsuleLetters.status, "pending"))
-        .orderBy(desc(timeCapsuleLetters.createdAt));
+        .orderBy(desc(timeCapsuleLetters.createdAt))
+        .limit(100);
 
       return rows.map((t) => ({
         id: t.id,
         entity: "timeCapsule",
         label: "Time Capsule Letter",
         title: `${t.title} (To: ${t.recipientLabel})`,
-        detail: `Reveals ${t.revealAt.toISOString().slice(0, 10)} — ${t.body}`,
+        detail: `${t.isPublicOnReveal ? "Public on reveal" : "Private"} · Reveals ${t.revealAt.toISOString().slice(0, 10)} — ${t.body}`,
         createdAt: t.createdAt.toISOString(),
       }));
     },
@@ -216,7 +232,8 @@ const MODERATION_REGISTRY: Record<ModeratableEntity, ModerationRegistryEntry> = 
         .innerJoin(studentProfiles, eq(awardNominations.nomineeProfileId, studentProfiles.id))
         .innerJoin(awardCategories, eq(awardNominations.categoryId, awardCategories.id))
         .where(eq(awardNominations.status, "pending"))
-        .orderBy(desc(awardNominations.createdAt));
+        .orderBy(desc(awardNominations.createdAt))
+        .limit(100);
 
       return rows.map((n) => ({
         id: n.id,
@@ -237,7 +254,8 @@ const MODERATION_REGISTRY: Record<ModeratableEntity, ModerationRegistryEntry> = 
         .select()
         .from(projects)
         .where(eq(projects.status, "pending"))
-        .orderBy(desc(projects.createdAt));
+        .orderBy(desc(projects.createdAt))
+        .limit(100);
 
       return rows.map((pr) => {
         const links = [pr.repoUrl ? `repo: ${pr.repoUrl}` : null, pr.liveUrl ? `live: ${pr.liveUrl}` : null]
@@ -276,13 +294,24 @@ const allowlistSchema = z.object({
   defaultRole: z.enum(["batchmate", "steward"]).default("batchmate"),
 });
 
+export interface AdminAwardCategoryRow {
+  id: string;
+  title: string;
+  votingOpen: boolean;
+}
+
 export async function listPendingModerationItems() {
   const db = getDb();
-  const [entityQueues, allowlist, users] = await Promise.all([
+  const [entityQueues, allowlistCounts, users, categories] = await Promise.all([
     Promise.all(
       MODERATABLE_ENTITIES.map(async (entity) => [entity, await MODERATION_REGISTRY[entity].fetchPending(db)] as const)
     ),
-    db.select().from(batchAllowlist).orderBy(desc(batchAllowlist.createdAt)),
+    db
+      .select({
+        total: count(),
+        claimed: count(batchAllowlist.claimedByUserId),
+      })
+      .from(batchAllowlist),
     db
       .select({
         id: user.id,
@@ -292,6 +321,14 @@ export async function listPendingModerationItems() {
       })
       .from(user)
       .orderBy(desc(user.role), asc(user.name)),
+    db
+      .select({
+        id: awardCategories.id,
+        title: awardCategories.title,
+        votingOpen: awardCategories.votingOpen,
+      })
+      .from(awardCategories)
+      .orderBy(asc(awardCategories.displayOrder)),
   ]);
 
   const batchmates: BatchmateAccessRow[] = users.map((u) => ({
@@ -302,8 +339,8 @@ export async function listPendingModerationItems() {
   }));
 
   const allowlistSummary: AllowlistSummary = {
-    total: allowlist.length,
-    claimed: allowlist.filter((row) => Boolean(row.claimedByUserId)).length,
+    total: Number(allowlistCounts[0]?.total ?? 0),
+    claimed: Number(allowlistCounts[0]?.claimed ?? 0),
   };
 
   const byEntity = Object.fromEntries(entityQueues) as Record<ModeratableEntity, ModerationQueueItem[]>;
@@ -319,9 +356,9 @@ export async function listPendingModerationItems() {
     pendingCapsules: byEntity.timeCapsule,
     pendingNominations: byEntity.nomination,
     pendingProjects: byEntity.project,
-    allowlist,
     allowlistSummary,
     batchmates,
+    awardCategories: categories as AdminAwardCategoryRow[],
   };
 }
 
@@ -350,14 +387,40 @@ export async function moderateEntity(
     ? { status: parsed.data.decision, moderatedBy: stewardUserId, updatedAt: sql`now()` as unknown as Date }
     : { status: parsed.data.decision, moderatedBy: stewardUserId };
 
+  let rejectedPhotoBlobUrl: string | null = null;
+  if (parsed.data.entity === "photo" && parsed.data.decision === "rejected") {
+    const [existingPhoto] = await db
+      .select({ blobUrl: photos.blobUrl })
+      .from(photos)
+      .where(and(eq(photos.id, parsed.data.id), eq(photos.status, "pending")))
+      .limit(1);
+    rejectedPhotoBlobUrl = existingPhoto?.blobUrl ?? null;
+  }
+
+  // Atomic pending-only transition prevents two Stewards racing on the same photo
+  // (e.g. approving a row whose Vercel Blob was already deleted by a concurrent rejection).
   const [updated] = await db
     .update(target)
     .set(updateValues)
-    .where(eq(target.id, parsed.data.id))
+    .where(and(eq(target.id, parsed.data.id), eq(target.status, "pending")))
     .returning({ id: target.id, status: target.status });
 
   if (!updated) {
+    const [existing] = await db
+      .select({ id: target.id })
+      .from(target)
+      .where(eq(target.id, parsed.data.id))
+      .limit(1);
+    if (existing) {
+      throw new ValidationError("This submission has already been moderated.");
+    }
     throw new NotFoundError(`${parsed.data.entity} item not found.`);
+  }
+
+  if (rejectedPhotoBlobUrl && process.env.BLOB_READ_WRITE_TOKEN) {
+    await del(rejectedPhotoBlobUrl).catch((err) => {
+      console.error("Failed to delete rejected photo blob:", err);
+    });
   }
 
   return {
@@ -413,15 +476,18 @@ export async function provisionBatchmate(rawInput: z.input<typeof allowlistSchem
   const entry = await addAllowlistEntry({ ...rawInput, rollNumber: rawRoll });
 
   if (!entry.rollNumber) {
-    return { entry, accountProvisioned: false };
+    return { entry, accountProvisioned: false, temporaryPassword: null as string | null };
   }
+
+  // Generate a cryptographically random one-time password instead of using the predictable roll number.
+  const temporaryPassword = crypto.randomBytes(9).toString("base64url");
 
   const db = getDb();
   try {
     await createCredentialUserWithoutSession({
       name: entry.fullName,
       email: entry.email,
-      password: entry.rollNumber,
+      password: temporaryPassword,
       role: entry.defaultRole,
     });
   } catch (err) {
@@ -429,7 +495,32 @@ export async function provisionBatchmate(rawInput: z.input<typeof allowlistSchem
     throw err;
   }
 
-  return { entry, accountProvisioned: true };
+  return { entry, accountProvisioned: true, temporaryPassword };
+}
+
+const toggleVotingSchema = z.object({
+  categoryId: z.string().uuid("Invalid award category."),
+  votingOpen: z.boolean(),
+});
+
+export async function toggleCategoryVoting(categoryId: string, votingOpen: boolean) {
+  const parsed = toggleVotingSchema.safeParse({ categoryId, votingOpen });
+  if (!parsed.success) {
+    throw new ValidationError(parsed.error.issues[0]?.message ?? "Invalid category update.");
+  }
+
+  const db = getDb();
+  const [updated] = await db
+    .update(awardCategories)
+    .set({ votingOpen: parsed.data.votingOpen })
+    .where(eq(awardCategories.id, parsed.data.categoryId))
+    .returning({ id: awardCategories.id, title: awardCategories.title, votingOpen: awardCategories.votingOpen });
+
+  if (!updated) {
+    throw new NotFoundError("Award category not found.");
+  }
+
+  return updated;
 }
 
 const updateRoleSchema = z.object({

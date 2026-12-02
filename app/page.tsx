@@ -7,6 +7,7 @@ import { StudentCard } from "@/components/student-card";
 import { MemoryGallery } from "@/components/memory-gallery";
 import { Footer } from "@/components/footer";
 import { ArrowUpRight, CalendarDays, Camera, Code2, Heart, MessageCircle, Sparkles, Trophy } from "lucide-react";
+import { getSession } from "@/lib/auth/session";
 import { listApprovedProfiles } from "@/lib/services/people";
 import { listApprovedMilestones, listApprovedPhotos } from "@/lib/services/memories";
 import { listApprovedProjects } from "@/lib/services/awards-projects";
@@ -22,14 +23,15 @@ function toInitials(name: string): string {
 
 export default async function Home() {
   const hasDb = Boolean(process.env.DATABASE_URL);
-  const [profiles, photos, milestones, projectsList] = hasDb
+  const [session, profiles, photos, milestones, projectsList] = hasDb
     ? await Promise.all([
+        getSession(),
         listApprovedProfiles(),
         listApprovedPhotos(3),
         listApprovedMilestones(),
         listApprovedProjects(3),
       ])
-    : [[], [], [], []];
+    : [null, [], [], [], []];
 
   const featuredStudents = profiles.slice(0, 4);
   const featuredMilestones = milestones.slice(0, 2);
@@ -37,7 +39,7 @@ export default async function Home() {
   return (
     <main>
       <TkmScrollEntrance />
-      <SiteHeader />
+      <SiteHeader user={session ? { name: session.user.name, role: session.user.role } : null} />
       <Hero />
 
       <section className="section-wrap people-section" id="people">
@@ -57,13 +59,14 @@ export default async function Home() {
                   role={student.roleTagline}
                   initials={toInitials(student.displayName)}
                   color={student.accentColor}
+                  avatarUrl={student.avatarUrl}
                 />
               </Link>
             ))}
           </div>
         ) : (
           <p className="demo-note">
-            <span className="demo-dot" /> Connected to Neon — approved 2025 CSE student profiles will appear here as
+            <span className="demo-dot" /> Connected to Neon — approved 2025 CSE batchmate profiles will appear here as
             batchmates join.
           </p>
         )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { authClient } from "@/lib/auth/client";
 
 export function ChangePasswordCard() {
@@ -8,46 +8,37 @@ export function ChangePasswordCard() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const inFlightRef = useRef(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (inFlightRef.current) return;
     setStatus(null);
 
-    const trimmedCurrent = currentPassword.trim();
-    const trimmedNew = newPassword.trim();
-    const trimmedConfirm = confirmPassword.trim();
-
-    if (trimmedNew.length < 8) {
+    if (newPassword.length < 8) {
       setStatus({ ok: false, text: "New password must be at least 8 characters." });
       return;
     }
 
-    if (trimmedNew !== trimmedConfirm) {
+    if (newPassword !== confirmPassword) {
       setStatus({ ok: false, text: "New passwords do not match." });
       return;
     }
 
-    if (trimmedCurrent === trimmedNew) {
+    if (currentPassword === newPassword) {
       setStatus({ ok: false, text: "New password must be different from your current password." });
       return;
     }
 
+    inFlightRef.current = true;
     setLoading(true);
     try {
-      let res = await authClient.changePassword({
-        currentPassword: trimmedCurrent,
-        newPassword: trimmedNew,
+      const res = await authClient.changePassword({
+        currentPassword,
+        newPassword,
         revokeOtherSessions: true,
       });
-
-      if (res.error && trimmedCurrent !== trimmedCurrent.toUpperCase()) {
-        res = await authClient.changePassword({
-          currentPassword: trimmedCurrent.toUpperCase(),
-          newPassword: trimmedNew,
-          revokeOtherSessions: true,
-        });
-      }
 
       if (res.error) {
         setStatus({
@@ -71,6 +62,7 @@ export function ChangePasswordCard() {
       });
     } finally {
       setLoading(false);
+      inFlightRef.current = false;
     }
   }
 
@@ -78,7 +70,7 @@ export function ChangePasswordCard() {
     <section className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 shadow-sm">
       <h2 className="font-serif text-xl text-[#34312D]">Change password</h2>
       <p className="mt-1 text-xs text-[#6E655A]">
-        Replace your default Class Roll Number password with a personal password. Changing your password
+        Replace your initial or temporary password with a personal password. Changing your password
         also signs out any other devices.
       </p>
 
@@ -97,7 +89,7 @@ export function ChangePasswordCard() {
             disabled={loading}
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
-            placeholder="Current or Roll No"
+            placeholder="Current or temporary password"
             className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D] disabled:opacity-50"
           />
         </div>

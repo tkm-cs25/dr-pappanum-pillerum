@@ -22,6 +22,11 @@ function createAuth() {
       enabled: true,
       minPasswordLength: 8,
     },
+    rateLimit: {
+      enabled: true,
+      window: 60,
+      max: 30,
+    },
     ...(googleClientId && googleClientSecret
       ? {
           socialProviders: {

@@ -77,20 +77,29 @@ describe("Community wall & Time Capsule vertical slice", () => {
 
   it("test_timeCapsule_hidesFutureLettersAndRevealsPastLetters", async () => {
     const db = getDb();
-    const futureLetter = await submitTimeCapsuleLetter(uid, {
-      recipientLabel: "2029 Us",
-      title: "Still sealed",
-      body: "Do not open this until 2029 graduation reunion!",
-      revealAt: new Date("2029-05-01T00:00:00Z"),
-      isPublicOnReveal: true,
-    });
-    const unlockedLetter = await submitTimeCapsuleLetter(uid, {
-      recipientLabel: "2026 Us",
-      title: "Ready to open",
-      body: "Happy first anniversary of joining TKMCE CSE!",
-      revealAt: new Date("2026-01-01T00:00:00Z"),
-      isPublicOnReveal: true,
-    });
+    const pastCreationNow = new Date("2025-01-01T00:00:00Z");
+    const futureLetter = await submitTimeCapsuleLetter(
+      uid,
+      {
+        recipientLabel: "2029 Us",
+        title: "Still sealed",
+        body: "Do not open this until 2029 graduation reunion!",
+        revealAt: new Date("2029-05-01T00:00:00Z"),
+        isPublicOnReveal: true,
+      },
+      { now: pastCreationNow }
+    );
+    const unlockedLetter = await submitTimeCapsuleLetter(
+      uid,
+      {
+        recipientLabel: "2026 Us",
+        title: "Ready to open",
+        body: "Happy first anniversary of joining TKMCE CSE!",
+        revealAt: new Date("2026-01-01T00:00:00Z"),
+        isPublicOnReveal: true,
+      },
+      { now: pastCreationNow }
+    );
 
     await db
       .update(timeCapsuleLetters)
@@ -103,13 +112,17 @@ describe("Community wall & Time Capsule vertical slice", () => {
   });
 
   it("test_timeCapsule_privateApprovedLetterPastRevealDate_staysHiddenFromPublicList", async () => {
-    const privateLetter = await submitTimeCapsuleLetter(uid, {
-      recipientLabel: "Future Self",
-      title: "Private Reflection",
-      body: "A personal letter that should remain private even after its reveal date.",
-      revealAt: new Date("2026-01-01T00:00:00Z"),
-      isPublicOnReveal: false,
-    });
+    const privateLetter = await submitTimeCapsuleLetter(
+      uid,
+      {
+        recipientLabel: "Future Self",
+        title: "Private Reflection",
+        body: "A personal letter that should remain private even after its reveal date.",
+        revealAt: new Date("2026-01-01T00:00:00Z"),
+        isPublicOnReveal: false,
+      },
+      { now: new Date("2025-01-01T00:00:00Z") }
+    );
 
     await moderateEntity("timeCapsule", privateLetter.id, stewardId, "approved");
 

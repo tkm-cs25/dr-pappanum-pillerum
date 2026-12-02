@@ -18,7 +18,12 @@ const moreLinks = [
   { href: "/time-capsule", label: "Time capsule" },
 ];
 
-export function SiteHeader() {
+interface HeaderUser {
+  name: string;
+  role: "batchmate" | "steward";
+}
+
+export function SiteHeader({ user = null }: { user?: HeaderUser | null }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -58,9 +63,22 @@ export function SiteHeader() {
             Leave a note <Heart size={14} aria-hidden="true" />
           </Link>
 
-          <Link href="/login" onClick={() => setOpen(false)}>
-            Sign in
-          </Link>
+          {user ? (
+            <>
+              {user.role === "steward" && (
+                <Link href="/admin" onClick={() => setOpen(false)}>
+                  Steward Desk
+                </Link>
+              )}
+              <Link href="/account" onClick={() => setOpen(false)}>
+                Account
+              </Link>
+            </>
+          ) : (
+            <Link href="/login" onClick={() => setOpen(false)}>
+              Sign in
+            </Link>
+          )}
         </nav>
 
         <button

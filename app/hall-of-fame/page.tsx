@@ -6,10 +6,14 @@ import { ScrapbookShell } from "@/components/scrapbook-shell";
 import { NominationForm, VoteButton } from "@/components/award-vote-card";
 
 export default async function HallOfFamePage() {
-  const session = await getSession();
-  const [categories, profiles] = await Promise.all([
-    process.env.DATABASE_URL ? listAwardCategoriesWithStandings(session?.user.id) : Promise.resolve([]),
-    process.env.DATABASE_URL ? listApprovedProfiles() : Promise.resolve([]),
+  const hasDb = Boolean(process.env.DATABASE_URL);
+  const sessionPromise = getSession();
+  const [session, categories, profiles] = await Promise.all([
+    sessionPromise,
+    hasDb
+      ? sessionPromise.then((s) => listAwardCategoriesWithStandings(s?.user.id))
+      : Promise.resolve([]),
+    hasDb ? listApprovedProfiles() : Promise.resolve([]),
   ]);
 
   return (

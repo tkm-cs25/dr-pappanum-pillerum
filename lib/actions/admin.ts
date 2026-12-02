@@ -5,6 +5,7 @@ import { requireSteward } from "@/lib/auth/session";
 import {
   moderateEntity,
   provisionBatchmate,
+  toggleCategoryVoting,
   updateBatchmateRole,
   type ModeratableEntity,
 } from "@/lib/services/admin";
@@ -30,10 +31,12 @@ export async function moderateEntityAction(
   }
 }
 
-export async function addAllowlistAction(formData: FormData): Promise<ActionResult> {
+export async function addAllowlistAction(
+  formData: FormData
+): Promise<ActionResult<{ temporaryPassword?: string | null }>> {
   try {
     await requireSteward();
-    const { entry, accountProvisioned } = await provisionBatchmate({
+    const { entry, accountProvisioned, temporaryPassword } = await provisionBatchmate({
       email: String(formData.get("email") ?? ""),
       fullName: String(formData.get("fullName") ?? ""),
       rollNumber: String(formData.get("rollNumber") ?? ""),
@@ -42,9 +45,28 @@ export async function addAllowlistAction(formData: FormData): Promise<ActionResu
     revalidatePath("/admin");
     return {
       ok: true,
-      message: accountProvisioned
-        ? `Added ${entry.fullName}. They can sign in now with ${entry.email} and their Class Roll Number.`
+      data: { temporaryPassword },
+      message: accountProvisioned && temporaryPassword
+        ? `Added ${entry.fullName} (${entry.email}). One-time password: ${temporaryPassword} — share privately and ask them to change it in Account.`
         : `Added ${entry.fullName} to the 2025 CSE batch allowlist.`,
+    };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function toggleCategoryVotingAction(
+  categoryId: string,
+  votingOpen: boolean
+): Promise<ActionResult> {
+  try {
+    await requireSteward();
+    const updated = await toggleCategoryVoting(categoryId, votingOpen);
+    revalidatePath("/admin");
+    revalidatePath("/hall-of-fame");
+    return {
+      ok: true,
+      message: `${updated.title}: voting ${updated.votingOpen ? "opened" : "closed"}.`,
     };
   } catch (err) {
     return toActionError(err);
@@ -59,6 +81,9 @@ export async function updateBatchmateRoleAction(
     const session = await requireSteward();
     const updated = await updateBatchmateRole(targetUserId, newRole, session.user.id);
     revalidatePath("/admin");
+    revalidatePath("/account");
+    revalidatePath("/memories");
+    revalidatePath("/");
     return {
       ok: true,
       message:

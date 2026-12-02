@@ -31,7 +31,7 @@ export default async function AdminPage() {
     );
   }
 
-  const { queue, allowlistSummary, batchmates } = await listPendingModerationItems();
+  const { queue, allowlistSummary, batchmates, awardCategories } = await listPendingModerationItems();
 
   return (
     <ScrapbookShell
@@ -48,6 +48,7 @@ export default async function AdminPage() {
         queue={queue}
         allowlistSummary={allowlistSummary}
         batchmates={batchmates}
+        awardCategories={awardCategories}
         currentUserId={session.user.id}
       />
     </ScrapbookShell>

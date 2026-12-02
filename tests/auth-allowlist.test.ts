@@ -127,13 +127,15 @@ describe("Better Auth allowlist gate and Steward RBAC", () => {
   });
 
   it("test_provisionBatchmate_and_updateBatchmateRole_enablesDirectSignInAndStewardPromotion", async () => {
-    const { accountProvisioned } = await provisionBatchmate({
+    const { accountProvisioned, temporaryPassword } = await provisionBatchmate({
       email: TEST_PROVISIONED_EMAIL,
       fullName: "Provisioned Batchmate",
       rollNumber: TEST_PROVISIONED_ROLL.toLowerCase(),
       defaultRole: "batchmate",
     });
     expect(accountProvisioned).toBe(true);
+    expect(temporaryPassword).toBeTruthy();
+    expect(temporaryPassword).not.toBe(TEST_PROVISIONED_ROLL);
 
     await expect(
       addAllowlistEntry({
@@ -148,7 +150,7 @@ describe("Better Auth allowlist gate and Steward RBAC", () => {
     const signedIn = await auth.api.signInEmail({
       body: {
         email: TEST_PROVISIONED_EMAIL,
-        password: TEST_PROVISIONED_ROLL,
+        password: temporaryPassword!,
       },
     });
     expect(signedIn.user.email).toBe(TEST_PROVISIONED_EMAIL);
@@ -167,7 +169,7 @@ describe("Better Auth allowlist gate and Steward RBAC", () => {
     const signInRes = await auth.api.signInEmail({
       body: {
         email: TEST_PROVISIONED_EMAIL,
-        password: TEST_PROVISIONED_ROLL,
+        password: temporaryPassword!,
       },
       asResponse: true,
     });
@@ -177,7 +179,7 @@ describe("Better Auth allowlist gate and Steward RBAC", () => {
     const newMixedPassword = `MyNewPass!${String(stamp).slice(-4)}`;
     await auth.api.changePassword({
       body: {
-        currentPassword: TEST_PROVISIONED_ROLL,
+        currentPassword: temporaryPassword!,
         newPassword: newMixedPassword,
         revokeOtherSessions: true,
       },
@@ -188,7 +190,7 @@ describe("Better Auth allowlist gate and Steward RBAC", () => {
       auth.api.signInEmail({
         body: {
           email: TEST_PROVISIONED_EMAIL,
-          password: TEST_PROVISIONED_ROLL,
+          password: temporaryPassword!,
         },
       })
     ).rejects.toThrow();

@@ -48,7 +48,13 @@ export async function listAwardCategoriesWithStandings(viewerUserId?: string) {
       .from(awardNominations)
       .innerJoin(studentProfiles, eq(awardNominations.nomineeProfileId, studentProfiles.id))
       .leftJoin(awardVotes, eq(awardVotes.nominationId, awardNominations.id))
-      .where(eq(awardNominations.status, "approved"))
+      .where(
+        and(
+          eq(awardNominations.status, "approved"),
+          eq(studentProfiles.status, "approved"),
+          eq(studentProfiles.consentApproved, true)
+        )
+      )
       .groupBy(awardNominations.id, studentProfiles.displayName, studentProfiles.slug),
     viewerUserId
       ? db
@@ -82,6 +88,32 @@ export async function submitNomination(
   }
 
   const db = getDb();
+  const [[category], [profile]] = await Promise.all([
+    db
+      .select({ id: awardCategories.id })
+      .from(awardCategories)
+      .where(eq(awardCategories.id, parsed.data.categoryId))
+      .limit(1),
+    db
+      .select({ id: studentProfiles.id })
+      .from(studentProfiles)
+      .where(
+        and(
+          eq(studentProfiles.id, parsed.data.nomineeProfileId),
+          eq(studentProfiles.status, "approved"),
+          eq(studentProfiles.consentApproved, true)
+        )
+      )
+      .limit(1),
+  ]);
+
+  if (!category) {
+    throw new NotFoundError("Award category not found.");
+  }
+  if (!profile) {
+    throw new NotFoundError("Approved batchmate profile not found.");
+  }
+
   const [created] = await db
     .insert(awardNominations)
     .values({
@@ -185,12 +217,15 @@ export async function submitProject(userId: string, rawInput: z.input<typeof pro
   return created;
 }
 
-export async function listApprovedProjects(limit = 30) {
+export async function listApprovedProjects(limit = 30, offset = 0) {
+  const safeLimit = Math.min(100, Math.max(1, Math.trunc(limit)));
+  const safeOffset = Math.min(25_000, Math.max(0, Math.trunc(offset)));
   const db = getDb();
   return db
     .select()
     .from(projects)
     .where(eq(projects.status, "approved"))
     .orderBy(desc(projects.createdAt))
-    .limit(limit);
+    .limit(safeLimit)
+    .offset(safeOffset);
 }

@@ -17,6 +17,7 @@ export async function submitConfessionAction(formData: FormData): Promise<Action
       noteColor: (String(formData.get("noteColor") ?? "yellow") as "yellow" | "pink" | "green"),
     });
     revalidatePath("/confessions");
+    revalidatePath("/admin");
     return { ok: true, message: "Submitted anonymously! It will appear once a Steward approves it." };
   } catch (err) {
     return toActionError(err);
@@ -31,6 +32,7 @@ export async function submitGuestbookAction(formData: FormData): Promise<ActionR
       message: String(formData.get("message") ?? ""),
     });
     revalidatePath("/guestbook");
+    revalidatePath("/admin");
     return { ok: true, message: "Note received! It will appear on the wall after Steward approval." };
   } catch (err) {
     return toActionError(err);
@@ -48,6 +50,7 @@ export async function submitTimeCapsuleAction(formData: FormData): Promise<Actio
       isPublicOnReveal: formData.get("isPublicOnReveal") === "on",
     });
     revalidatePath("/time-capsule");
+    revalidatePath("/admin");
     return { ok: true, message: "Letter sealed! It will stay locked until its reveal date." };
   } catch (err) {
     return toActionError(err);

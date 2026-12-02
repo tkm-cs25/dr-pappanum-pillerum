@@ -63,6 +63,9 @@ describe("Hall of Fame voting & SQL aggregation vertical slice", () => {
       accentColor: "blue",
       consentApproved: true,
     });
+    await moderateEntity("profile", p1.id, stewardId, "approved");
+    await moderateEntity("profile", p2.id, stewardId, "approved");
+    await moderateEntity("profile", p3.id, stewardId, "approved");
     p1Id = p1.id;
     p3Id = p3.id;
 

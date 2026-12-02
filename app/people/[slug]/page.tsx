@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, UserRound } from "lucide-react";
+import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { getApprovedProfileBySlug } from "@/lib/services/people";
 import { ScrapbookShell } from "@/components/scrapbook-shell";
 
@@ -8,27 +9,7 @@ export default async function PersonProfile({ params }: { params: Promise<{ slug
   const profile = process.env.DATABASE_URL ? await getApprovedProfileBySlug(slug) : null;
 
   if (!profile) {
-    return (
-      <ScrapbookShell
-        eyebrow={`BATCH PROFILE · ${slug.toUpperCase().replaceAll("-", " ")}`}
-        title={
-          <>
-            This story is waiting
-            <br />
-            to be told.
-          </>
-        }
-        description="Student profiles are published only after the person has reviewed and approved their details."
-        backHref="/people"
-        backLabel="All people"
-      >
-        <div className="collection-paper">
-          <UserRound size={24} />
-          <strong>Profile not found or still awaiting Steward approval.</strong>
-          <small>No identity is fabricated for unpublished routes.</small>
-        </div>
-      </ScrapbookShell>
-    );
+    notFound();
   }
 
   return (
@@ -40,6 +21,16 @@ export default async function PersonProfile({ params }: { params: Promise<{ slug
       backLabel="All people"
     >
       <div className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-8 shadow-sm space-y-5">
+        {profile.avatarUrl && (
+          <div className="h-24 w-24 overflow-hidden rounded-full border border-[#D9B98C] bg-[#EFE4CC]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={profile.avatarUrl}
+              alt={profile.displayName}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        )}
         {profile.bio && <p className="text-base leading-relaxed text-[#34312D]">{profile.bio}</p>}
 
         <div className="flex flex-wrap gap-3 pt-2">

@@ -4,9 +4,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { X, ArrowUpRight } from "lucide-react";
 
-type Memory = { title: string; date: string; category: string; image: string; shape: string };
+type Memory = { id?: string; title: string; date: string; category: string; image: string; shape: string };
 
-export function MemoryGallery({ memories }: { memories: Memory[] }) {
+export function MemoryGallery({
+  memories,
+  showFooterLink = true,
+}: {
+  memories: Memory[];
+  showFooterLink?: boolean;
+}) {
   const [active, setActive] = useState<Memory | null>(null);
 
   useEffect(() => {
@@ -21,11 +27,11 @@ export function MemoryGallery({ memories }: { memories: Memory[] }) {
   return (
     <>
       <div className="memory-grid">
-        {memories.map((memory) => (
+        {memories.map((memory, idx) => (
           <button
             type="button"
             className={`memory-card memory-${memory.shape}`}
-            key={memory.title}
+            key={memory.id ?? `${memory.title}-${idx}`}
             onClick={() => setActive(memory)}
             aria-label={`Open photo: ${memory.title}`}
           >
@@ -43,12 +49,14 @@ export function MemoryGallery({ memories }: { memories: Memory[] }) {
         ))}
       </div>
 
-      <div className="gallery-footnote">
-        <span>THE ALBUM IS WAITING FOR YOUR PHOTOS.</span>
-        <Link href="/memories">
-          See all memories <ArrowUpRight size={15} />
-        </Link>
-      </div>
+      {showFooterLink && (
+        <div className="gallery-footnote">
+          <span>THE ALBUM IS WAITING FOR YOUR PHOTOS.</span>
+          <Link href="/memories">
+            See all memories <ArrowUpRight size={15} />
+          </Link>
+        </div>
+      )}
 
       {active && (
         <div

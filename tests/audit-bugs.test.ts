@@ -24,6 +24,7 @@ const uid = `audit-user-${stamp}`;
 const stewardId = `audit-steward-${stamp}`;
 const inviteEmail = `audit-invite-${stamp}@tkmce.ac.in`;
 const raceNow = new Date("2026-11-29T12:00:00Z");
+const blobHost = process.env.VERCEL_BLOB_STORE_HOST?.trim() || "example.public.blob.vercel-storage.com";
 
 describe("Audit report bug reproductions (Phase 0 red-capable suite)", () => {
   beforeAll(async () => {
@@ -129,7 +130,7 @@ describe("Audit report bug reproductions (Phase 0 red-capable suite)", () => {
     await expect(
       submitPhoto(uid, {
         albumId: album.id,
-        blobUrl: "https://example.public.blob.vercel-storage.com/secrets/leaked.jpg",
+        blobUrl: `https://${blobHost}/secrets/leaked.jpg`,
         blobPathname: "secrets/leaked.jpg",
         caption: "Disallowed upload prefix",
         shape: "square",
@@ -194,21 +195,21 @@ describe("Audit report bug reproductions (Phase 0 red-capable suite)", () => {
 
     const approved = await submitPhoto(uid, {
       albumId: album.id,
-      blobUrl: "https://example.public.blob.vercel-storage.com/memories/approved.jpg",
+      blobUrl: `https://${blobHost}/memories/approved.jpg`,
       blobPathname: "memories/approved.jpg",
       caption: "Approved trip photo",
       shape: "wide",
     });
     await submitPhoto(uid, {
       albumId: album.id,
-      blobUrl: "https://example.public.blob.vercel-storage.com/memories/pending.jpg",
+      blobUrl: `https://${blobHost}/memories/pending.jpg`,
       blobPathname: "memories/pending.jpg",
       caption: "Still pending photo",
       shape: "square",
     });
     const rejected = await submitPhoto(uid, {
       albumId: album.id,
-      blobUrl: "https://example.public.blob.vercel-storage.com/memories/rejected.jpg",
+      blobUrl: `https://${blobHost}/memories/rejected.jpg`,
       blobPathname: "memories/rejected.jpg",
       caption: "Rejected blurry photo",
       shape: "square",

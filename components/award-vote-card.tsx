@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { castVoteAction, nominatePeerAction, submitProjectAction } from "@/lib/actions/awards-projects";
 
 export function VoteButton({
@@ -17,6 +17,7 @@ export function VoteButton({
   disabled: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
+  const inFlightRef = useRef(false);
   const [err, setErr] = useState<string | null>(null);
 
   return (
@@ -25,10 +26,16 @@ export function VoteButton({
         type="button"
         disabled={disabled || isPending}
         onClick={() => {
+          if (inFlightRef.current) return;
+          inFlightRef.current = true;
           setErr(null);
           startTransition(async () => {
-            const res = await castVoteAction(categoryId, nominationId);
-            if (!res.ok) setErr(res.error);
+            try {
+              const res = await castVoteAction(categoryId, nominationId);
+              if (!res.ok) setErr(res.error);
+            } finally {
+              inFlightRef.current = false;
+            }
           });
         }}
         className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
@@ -52,17 +59,34 @@ export function NominationForm({
   profiles: { id: string; displayName: string }[];
 }) {
   const [isPending, startTransition] = useTransition();
+  const inFlightRef = useRef(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    setFeedback(null);
+    startTransition(async () => {
+      try {
+        const res = await nominatePeerAction(fd);
+        if (res.ok) {
+          form.reset();
+          setFeedback({ ok: true, text: res.message ?? "Nominated!" });
+        } else {
+          setFeedback({ ok: false, text: res.error });
+        }
+      } finally {
+        inFlightRef.current = false;
+      }
+    });
+  }
 
   return (
     <form
-      action={(fd) => {
-        setFeedback(null);
-        startTransition(async () => {
-          const res = await nominatePeerAction(fd);
-          setFeedback(res.ok ? { ok: true, text: res.message ?? "Nominated!" } : { ok: false, text: res.error });
-        });
-      }}
+      onSubmit={handleSubmit}
       className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 space-y-4"
     >
       <h2 className="font-serif text-xl text-[#34312D]">Nominate a batchmate</h2>
@@ -116,17 +140,34 @@ export function NominationForm({
 
 export function ProjectSubmissionForm() {
   const [isPending, startTransition] = useTransition();
+  const inFlightRef = useRef(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    setFeedback(null);
+    startTransition(async () => {
+      try {
+        const res = await submitProjectAction(fd);
+        if (res.ok) {
+          form.reset();
+          setFeedback({ ok: true, text: res.message ?? "Submitted!" });
+        } else {
+          setFeedback({ ok: false, text: res.error });
+        }
+      } finally {
+        inFlightRef.current = false;
+      }
+    });
+  }
 
   return (
     <form
-      action={(fd) => {
-        setFeedback(null);
-        startTransition(async () => {
-          const res = await submitProjectAction(fd);
-          setFeedback(res.ok ? { ok: true, text: res.message ?? "Submitted!" } : { ok: false, text: res.error });
-        });
-      }}
+      onSubmit={handleSubmit}
       className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 space-y-4"
     >
       <h2 className="font-serif text-xl text-[#34312D]">Add your project to the shelf</h2>

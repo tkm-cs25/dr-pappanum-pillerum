@@ -4,11 +4,24 @@ import { listApprovedProjects } from "@/lib/services/awards-projects";
 import { ScrapbookShell } from "@/components/scrapbook-shell";
 import { ProjectSubmissionForm } from "@/components/award-vote-card";
 
-export default async function ProjectsPage() {
-  const [items, session] = await Promise.all([
-    process.env.DATABASE_URL ? listApprovedProjects() : Promise.resolve([]),
+const PAGE_SIZE = 24;
+
+export default async function ProjectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: rawPage } = await searchParams;
+  const page = Math.min(1000, Math.max(1, Number.parseInt(rawPage ?? "1", 10) || 1));
+  const offset = (page - 1) * PAGE_SIZE;
+
+  const [fetched, session] = await Promise.all([
+    process.env.DATABASE_URL ? listApprovedProjects(PAGE_SIZE + 1, offset) : Promise.resolve([]),
     getSession(),
   ]);
+
+  const hasNext = fetched.length > PAGE_SIZE;
+  const items = fetched.slice(0, PAGE_SIZE);
 
   return (
     <ScrapbookShell
@@ -52,6 +65,32 @@ export default async function ProjectsPage() {
               </div>
             </article>
           ))}
+        </div>
+      )}
+
+      {(page > 1 || hasNext) && (
+        <div className="mb-10 flex items-center justify-between text-sm">
+          {page > 1 ? (
+            <Link
+              href={`/projects?page=${page - 1}`}
+              className="rounded-full border border-[#D9B98C] px-4 py-1.5 font-medium text-[#34312D] hover:bg-[#EFE4CC]"
+            >
+              ← Previous page
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="text-xs text-[#6E655A]">Page {page}</span>
+          {hasNext ? (
+            <Link
+              href={`/projects?page=${page + 1}`}
+              className="rounded-full border border-[#D9B98C] px-4 py-1.5 font-medium text-[#34312D] hover:bg-[#EFE4CC]"
+            >
+              Next page →
+            </Link>
+          ) : (
+            <span />
+          )}
         </div>
       )}
 

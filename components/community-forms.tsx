@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import {
   submitConfessionAction,
   submitGuestbookAction,
@@ -9,17 +9,34 @@ import {
 
 export function ConfessionForm() {
   const [isPending, startTransition] = useTransition();
+  const inFlightRef = useRef(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    setFeedback(null);
+    startTransition(async () => {
+      try {
+        const res = await submitConfessionAction(fd);
+        if (res.ok) {
+          form.reset();
+          setFeedback({ ok: true, text: res.message ?? "Sent!" });
+        } else {
+          setFeedback({ ok: false, text: res.error });
+        }
+      } finally {
+        inFlightRef.current = false;
+      }
+    });
+  }
 
   return (
     <form
-      action={(fd) => {
-        setFeedback(null);
-        startTransition(async () => {
-          const res = await submitConfessionAction(fd);
-          setFeedback(res.ok ? { ok: true, text: res.message ?? "Sent!" } : { ok: false, text: res.error });
-        });
-      }}
+      onSubmit={handleSubmit}
       className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 space-y-4"
     >
       <h2 className="font-serif text-xl text-[#34312D]">Leave an anonymous note</h2>
@@ -64,17 +81,34 @@ export function ConfessionForm() {
 
 export function GuestbookForm({ defaultName }: { defaultName: string }) {
   const [isPending, startTransition] = useTransition();
+  const inFlightRef = useRef(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    setFeedback(null);
+    startTransition(async () => {
+      try {
+        const res = await submitGuestbookAction(fd);
+        if (res.ok) {
+          form.reset();
+          setFeedback({ ok: true, text: res.message ?? "Signed!" });
+        } else {
+          setFeedback({ ok: false, text: res.error });
+        }
+      } finally {
+        inFlightRef.current = false;
+      }
+    });
+  }
 
   return (
     <form
-      action={(fd) => {
-        setFeedback(null);
-        startTransition(async () => {
-          const res = await submitGuestbookAction(fd);
-          setFeedback(res.ok ? { ok: true, text: res.message ?? "Signed!" } : { ok: false, text: res.error });
-        });
-      }}
+      onSubmit={handleSubmit}
       className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 space-y-4"
     >
       <h2 className="font-serif text-xl text-[#34312D]">Sign the guestbook</h2>
@@ -110,19 +144,36 @@ export function GuestbookForm({ defaultName }: { defaultName: string }) {
   );
 }
 
-export function TimeCapsuleForm() {
+export function TimeCapsuleForm({ minRevealDate }: { minRevealDate?: string }) {
   const [isPending, startTransition] = useTransition();
+  const inFlightRef = useRef(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    setFeedback(null);
+    startTransition(async () => {
+      try {
+        const res = await submitTimeCapsuleAction(fd);
+        if (res.ok) {
+          form.reset();
+          setFeedback({ ok: true, text: res.message ?? "Sealed!" });
+        } else {
+          setFeedback({ ok: false, text: res.error });
+        }
+      } finally {
+        inFlightRef.current = false;
+      }
+    });
+  }
 
   return (
     <form
-      action={(fd) => {
-        setFeedback(null);
-        startTransition(async () => {
-          const res = await submitTimeCapsuleAction(fd);
-          setFeedback(res.ok ? { ok: true, text: res.message ?? "Sealed!" } : { ok: false, text: res.error });
-        });
-      }}
+      onSubmit={handleSubmit}
       className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 space-y-4"
     >
       <h2 className="font-serif text-xl text-[#34312D]">Seal a letter for the future</h2>
@@ -136,6 +187,8 @@ export function TimeCapsuleForm() {
         <input
           name="revealAt"
           type="date"
+          min={minRevealDate}
+          max="2100-12-31"
           required
           className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
         />

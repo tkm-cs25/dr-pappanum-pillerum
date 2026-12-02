@@ -5,12 +5,25 @@ import { ScrapbookShell } from "@/components/scrapbook-shell";
 import { MemoryGallery } from "@/components/memory-gallery";
 import { MemoryUploadForms } from "@/components/memory-upload-form";
 
-export default async function MemoriesPage() {
-  const [albumsList, approvedPhotos, session] = await Promise.all([
+const PAGE_SIZE = 24;
+
+export default async function MemoriesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: rawPage } = await searchParams;
+  const page = Math.min(1000, Math.max(1, Number.parseInt(rawPage ?? "1", 10) || 1));
+  const offset = (page - 1) * PAGE_SIZE;
+
+  const [albumsList, fetchedPhotos, session] = await Promise.all([
     process.env.DATABASE_URL ? listAlbumsWithPhotoCounts() : Promise.resolve([]),
-    process.env.DATABASE_URL ? listApprovedPhotos(36) : Promise.resolve([]),
+    process.env.DATABASE_URL ? listApprovedPhotos(PAGE_SIZE + 1, offset) : Promise.resolve([]),
     getSession(),
   ]);
+
+  const hasNext = fetchedPhotos.length > PAGE_SIZE;
+  const approvedPhotos = fetchedPhotos.slice(0, PAGE_SIZE);
 
   return (
     <ScrapbookShell
@@ -28,15 +41,40 @@ export default async function MemoriesPage() {
       {approvedPhotos.length === 0 ? (
         <div className="collection-paper mb-10">
           <strong>No approved photographs uploaded yet.</strong>
-          <small>Create an album and upload batch photos below — Stewards approve them before they go live.</small>
+          <small>Upload batch photos below — Stewards approve them before they go live.</small>
         </div>
       ) : (
-        <div className="mb-12">
-          <MemoryGallery memories={approvedPhotos} />
+        <div className="mb-12 space-y-6">
+          <MemoryGallery memories={approvedPhotos} showFooterLink={false} />
+          {(page > 1 || hasNext) && (
+            <div className="flex items-center justify-between pt-2 text-sm">
+              {page > 1 ? (
+                <Link
+                  href={`/memories?page=${page - 1}`}
+                  className="rounded-full border border-[#D9B98C] px-4 py-1.5 font-medium text-[#34312D] hover:bg-[#EFE4CC]"
+                >
+                  ← Previous page
+                </Link>
+              ) : (
+                <span />
+              )}
+              <span className="text-xs text-[#6E655A]">Page {page}</span>
+              {hasNext ? (
+                <Link
+                  href={`/memories?page=${page + 1}`}
+                  className="rounded-full border border-[#D9B98C] px-4 py-1.5 font-medium text-[#34312D] hover:bg-[#EFE4CC]"
+                >
+                  Next page →
+                </Link>
+              ) : (
+                <span />
+              )}
+            </div>
+          )}
         </div>
       )}
 
-      {session && <MemoryUploadForms albums={albumsList} />}
+      {session && <MemoryUploadForms albums={albumsList} isSteward={session.user.role === "steward"} />}
     </ScrapbookShell>
   );
 }

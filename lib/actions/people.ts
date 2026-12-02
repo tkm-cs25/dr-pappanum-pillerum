@@ -23,6 +23,7 @@ export async function saveMyProfileAction(formData: FormData): Promise<ActionRes
 
     revalidatePath("/people");
     revalidatePath(`/people/${profile.slug}`);
+    revalidatePath("/admin");
     revalidatePath("/");
     return {
       ok: true,

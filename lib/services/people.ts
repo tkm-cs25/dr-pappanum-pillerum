@@ -80,34 +80,32 @@ export async function upsertStudentProfile(userId: string, rawInput: UpsertProfi
   };
 
   const db = getDb();
-  const existing = await getProfileByUserId(userId);
-  const slug = existing?.slug ?? `${slugifyName(data.displayName)}-${userId.slice(0, 6).toLowerCase()}`;
+  const initialSlug = `${slugifyName(data.displayName)}-${userId.slice(0, 6).toLowerCase()}`;
 
-  if (existing) {
-    const [updated] = await db
-      .update(studentProfiles)
-      .set({
-        displayName: data.displayName,
-        nickname: data.nickname || null,
-        roleTagline: data.roleTagline,
-        bio: data.bio || null,
-        avatarUrl: data.avatarUrl === undefined ? existing.avatarUrl : data.avatarUrl || null,
-        accentColor: data.accentColor,
-        socialsJson: socials,
-        consentApproved: true,
-        status: "pending",
-        updatedAt: sql`now()`,
-      })
-      .where(eq(studentProfiles.id, existing.id))
-      .returning();
-    return updated;
+  // Atomic INSERT ... ON CONFLICT (user_id) DO UPDATE makes profile submission
+  // 100% idempotent under double-clicks or concurrent retries (no TOCTOU 23505 race).
+  const updateSet: Record<string, unknown> = {
+    displayName: data.displayName,
+    nickname: data.nickname || null,
+    roleTagline: data.roleTagline,
+    bio: data.bio || null,
+    accentColor: data.accentColor,
+    socialsJson: socials,
+    consentApproved: true,
+    status: "pending",
+    moderatedBy: null,
+    updatedAt: sql`now()`,
+  };
+
+  if (data.avatarUrl !== undefined) {
+    updateSet.avatarUrl = data.avatarUrl || null;
   }
 
-  const [created] = await db
+  const [saved] = await db
     .insert(studentProfiles)
     .values({
       userId,
-      slug,
+      slug: initialSlug,
       displayName: data.displayName,
       nickname: data.nickname || null,
       roleTagline: data.roleTagline,
@@ -118,6 +116,11 @@ export async function upsertStudentProfile(userId: string, rawInput: UpsertProfi
       consentApproved: true,
       status: "pending",
     })
+    .onConflictDoUpdate({
+      target: studentProfiles.userId,
+      set: updateSet,
+    })
     .returning();
-  return created;
+
+  return saved;
 }

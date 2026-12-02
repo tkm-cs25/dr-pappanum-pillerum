@@ -17,6 +17,7 @@ import { ValidationError } from "@/lib/db/errors";
 const stamp = Date.now();
 const uid = `test-mem-${stamp}`;
 const stewardId = `test-mem-steward-${stamp}`;
+const blobHost = process.env.VERCEL_BLOB_STORE_HOST?.trim() || "example.public.blob.vercel-storage.com";
 
 describe("Memories Blob validation & Journey vertical slice", () => {
   beforeAll(async () => {
@@ -82,7 +83,7 @@ describe("Memories Blob validation & Journey vertical slice", () => {
 
     const photo = await submitPhoto(uid, {
       albumId: album.id,
-      blobUrl: "https://example.public.blob.vercel-storage.com/memories/first-day.jpg",
+      blobUrl: `https://${blobHost}/memories/first-day.jpg`,
       blobPathname: "memories/first-day.jpg",
       caption: "Rain outside the main block",
       shape: "wide",
@@ -115,14 +116,14 @@ describe("Memories Blob validation & Journey vertical slice", () => {
 
     const approvedPhoto = await submitPhoto(uid, {
       albumId: album.id,
-      blobUrl: "https://example.public.blob.vercel-storage.com/memories/hestia-stage.jpg",
+      blobUrl: `https://${blobHost}/memories/hestia-stage.jpg`,
       blobPathname: "memories/hestia-stage.jpg",
       caption: "Main stage lights at Hestia",
       shape: "tall",
     });
     const rejectedPhoto = await submitPhoto(uid, {
       albumId: album.id,
-      blobUrl: "https://example.public.blob.vercel-storage.com/memories/hestia-blur.jpg",
+      blobUrl: `https://${blobHost}/memories/hestia-blur.jpg`,
       blobPathname: "memories/hestia-blur.jpg",
       caption: "Accidental pocket shot",
       shape: "square",

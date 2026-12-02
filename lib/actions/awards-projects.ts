@@ -14,6 +14,7 @@ export async function nominatePeerAction(formData: FormData): Promise<ActionResu
       reason: String(formData.get("reason") ?? ""),
     });
     revalidatePath("/hall-of-fame");
+    revalidatePath("/admin");
     return { ok: true, message: "Nomination submitted for Steward approval!" };
   } catch (err) {
     return toActionError(err);
@@ -43,6 +44,7 @@ export async function submitProjectAction(formData: FormData): Promise<ActionRes
       liveUrl: String(formData.get("liveUrl") ?? ""),
     });
     revalidatePath("/projects");
+    revalidatePath("/admin");
     revalidatePath("/");
     return { ok: true, message: "Project submitted for Steward approval!" };
   } catch (err) {

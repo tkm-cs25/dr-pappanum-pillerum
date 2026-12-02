@@ -1,13 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireBatchmate } from "@/lib/auth/session";
+import { requireBatchmate, requireSteward } from "@/lib/auth/session";
 import { createAlbum, submitMilestone, submitPhoto } from "@/lib/services/memories";
 import { toActionError, type ActionResult } from "./result";
 
 export async function createAlbumAction(formData: FormData): Promise<ActionResult<{ id: string }>> {
   try {
-    const session = await requireBatchmate();
+    const session = await requireSteward();
     const album = await createAlbum(session.user.id, {
       title: String(formData.get("title") ?? ""),
       description: String(formData.get("description") ?? ""),
@@ -15,7 +15,7 @@ export async function createAlbumAction(formData: FormData): Promise<ActionResul
       eventDate: String(formData.get("eventDate") ?? ""),
     });
     revalidatePath("/memories");
-    return { ok: true, data: { id: album.id }, message: "Album created! You can now upload photos to it." };
+    return { ok: true, data: { id: album.id }, message: "Album created! Batchmates can now upload photos to it." };
   } catch (err) {
     return toActionError(err);
   }
@@ -32,6 +32,7 @@ export async function submitPhotoAction(input: {
     const session = await requireBatchmate();
     await submitPhoto(session.user.id, input);
     revalidatePath("/memories");
+    revalidatePath("/admin");
     revalidatePath("/");
     return { ok: true, message: "Photo uploaded and queued for Steward approval." };
   } catch (err) {
@@ -50,6 +51,7 @@ export async function submitMilestoneAction(formData: FormData): Promise<ActionR
       category: String(formData.get("category") ?? "Campus"),
     });
     revalidatePath("/journey");
+    revalidatePath("/admin");
     revalidatePath("/");
     return { ok: true, message: "Milestone submitted for Steward approval." };
   } catch (err) {

@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { albums, milestones, photos } from "@/lib/db/schema";
-import { ValidationError } from "@/lib/db/errors";
+import { NotFoundError, ValidationError } from "@/lib/db/errors";
 import { vercelBlobUrlSchema } from "@/lib/validation/url";
 
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -14,6 +14,13 @@ export function validateBlobUploadRequest(input: {
   contentType?: string;
   sizeBytes?: number;
 }): void {
+  if (
+    input.pathname.includes("..") ||
+    input.pathname.includes("\\") ||
+    input.pathname.includes("\0")
+  ) {
+    throw new ValidationError("Invalid upload path.");
+  }
   const hasValidPrefix = ALLOWED_UPLOAD_PREFIXES.some((prefix) => input.pathname.startsWith(prefix));
   if (!hasValidPrefix) {
     throw new ValidationError("Upload path must start with avatars/, memories/, or projects/.");
@@ -106,8 +113,33 @@ export async function submitPhoto(userId: string, rawInput: z.input<typeof photo
   }
 
   validateBlobUploadRequest({ pathname: parsed.data.blobPathname });
+  if (
+    !parsed.data.blobPathname.startsWith("memories/") ||
+    parsed.data.blobPathname.length <= "memories/".length
+  ) {
+    throw new ValidationError("Photo upload path must be inside memories/.");
+  }
+
+  let urlPath: string;
+  try {
+    urlPath = decodeURIComponent(new URL(parsed.data.blobUrl).pathname.replace(/^\/+/, ""));
+  } catch {
+    throw new ValidationError("Photo URL contains an invalid encoded path.");
+  }
+  if (urlPath !== parsed.data.blobPathname) {
+    throw new ValidationError("Photo URL does not match upload pathname.");
+  }
 
   const db = getDb();
+  const [album] = await db
+    .select({ id: albums.id })
+    .from(albums)
+    .where(eq(albums.id, parsed.data.albumId))
+    .limit(1);
+  if (!album) {
+    throw new NotFoundError("Selected album was not found.");
+  }
+
   const [created] = await db
     .insert(photos)
     .values({
@@ -123,7 +155,9 @@ export async function submitPhoto(userId: string, rawInput: z.input<typeof photo
   return created;
 }
 
-export async function listApprovedPhotos(limit = 24) {
+export async function listApprovedPhotos(limit = 24, offset = 0) {
+  const safeLimit = Math.min(100, Math.max(1, Math.trunc(limit)));
+  const safeOffset = Math.min(25_000, Math.max(0, Math.trunc(offset)));
   const db = getDb();
   return db
     .select({
@@ -139,7 +173,8 @@ export async function listApprovedPhotos(limit = 24) {
     .innerJoin(albums, eq(photos.albumId, albums.id))
     .where(eq(photos.status, "approved"))
     .orderBy(desc(photos.createdAt))
-    .limit(limit);
+    .limit(safeLimit)
+    .offset(safeOffset);
 }
 
 export async function submitMilestone(userId: string, rawInput: z.input<typeof milestoneSchema>) {

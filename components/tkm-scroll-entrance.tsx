@@ -32,9 +32,17 @@ function getFrameUrl(index: number): string {
   return `/frames/frame_${num}.webp`;
 }
 
+function computeScrollVolume(progress: number): number {
+  if (progress >= 0.8) {
+    const fade = Math.max(0, 1 - (progress - 0.8) / 0.18);
+    return MAX_AUDIO_VOLUME * fade;
+  }
+  return MAX_AUDIO_VOLUME;
+}
+
 export function TkmScrollEntrance() {
   const [dismissed, setDismissed] = useState(false);
-  const pendingScrollAdjustRef = useRef<number>(0);
+  const pendingScrollTargetRef = useRef<number | null>(null);
 
   // If the visitor already walked through the entrance in this session, skip it before paint
   useIsomorphicLayoutEffect(() => {
@@ -49,11 +57,11 @@ export function TkmScrollEntrance() {
 
   // Compensate scrollY instantaneously before paint so Hero stays locked in place
   useIsomorphicLayoutEffect(() => {
-    if (!dismissed || pendingScrollAdjustRef.current <= 0) return;
-    const adjust = pendingScrollAdjustRef.current;
-    pendingScrollAdjustRef.current = 0;
+    if (!dismissed || pendingScrollTargetRef.current === null) return;
+    const top = pendingScrollTargetRef.current;
+    pendingScrollTargetRef.current = null;
     window.scrollTo({
-      top: Math.max(0, window.scrollY - adjust),
+      top,
       behavior: "instant" as ScrollBehavior,
     });
   }, [dismissed]);
@@ -64,7 +72,7 @@ export function TkmScrollEntrance() {
     } catch {
       // Ignore storage errors
     }
-    pendingScrollAdjustRef.current = sectionHeight;
+    pendingScrollTargetRef.current = Math.max(0, window.scrollY - sectionHeight);
     setDismissed(true);
   }, []);
 
@@ -99,11 +107,12 @@ function TkmScrollEntranceStage({
 
   // Nostalgic morning birds & campus ambiance audio state
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const soundButtonRef = useRef<HTMLButtonElement | null>(null);
+  const controlsRef = useRef<HTMLDivElement | null>(null);
   const userMutedRef = useRef<boolean>(false);
   const progressRef = useRef<number>(0);
   const [isMuted, setIsMuted] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [controlsHidden, setControlsHidden] = useState(false);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -139,8 +148,8 @@ function TkmScrollEntranceStage({
   const beat2Y = useTransform(smoothProgress, [0.38, 0.47, 0.8], [20, 0, -18]);
 
   const scrollCueOpacity = useTransform(smoothProgress, [0, 0.14], [1, 0]);
-  const soundPillOpacity = useTransform(smoothProgress, [0.82, 0.94], [1, 0]);
-  const fadeOutVeilOpacity = useTransform(smoothProgress, [0.85, 1], [0, 1]);
+  const controlsOpacity = useTransform(smoothProgress, [0.85, 0.96], [1, 0]);
+  const fadeOutVeilOpacity = useTransform(smoothProgress, [0.88, 1], [0, 1]);
   const progressBarScaleX = useTransform(smoothProgress, [0, 1], [0.02, 1]);
 
   const findBestLoadedImage = useCallback(
@@ -378,22 +387,23 @@ function TkmScrollEntranceStage({
     return () => unsubscribe();
   }, [frameIndexMotion, reduceMotion, scheduleDraw]);
 
+  // Hide faded-out top-right controls from pointer events and keyboard focus
+  useEffect(() => {
+    const unsubscribe = controlsOpacity.on("change", (latest) => {
+      setControlsHidden(latest <= 0.02);
+    });
+    return () => unsubscribe();
+  }, [controlsOpacity]);
+
   // Nostalgic morning birds & piano ambiance:
   // Attempts immediate autoplay on open, and synchronously unlocks on the very first touch/swipe/click/key gesture
   useEffect(() => {
+    if (!mounted || reduceMotion) return;
     const audio = audioRef.current;
     if (!audio) return;
 
     audio.loop = true;
     audio.volume = MAX_AUDIO_VOLUME;
-
-    const computeScrollVolume = (p: number) => {
-      if (p >= 0.8) {
-        const fade = Math.max(0, 1 - (p - 0.8) / 0.18);
-        return MAX_AUDIO_VOLUME * fade;
-      }
-      return MAX_AUDIO_VOLUME;
-    };
 
     const removeGestureListeners = () => {
       document.removeEventListener("touchstart", onGesture, true);
@@ -430,9 +440,9 @@ function TkmScrollEntranceStage({
 
     function onGesture(e: Event) {
       if (
-        soundButtonRef.current &&
+        controlsRef.current &&
         e.target instanceof Node &&
-        soundButtonRef.current.contains(e.target)
+        controlsRef.current.contains(e.target)
       ) {
         return;
       }
@@ -495,7 +505,7 @@ function TkmScrollEntranceStage({
       audio.removeEventListener("pause", handlePause);
       audio.pause();
     };
-  }, [smoothProgress]);
+  }, [mounted, reduceMotion, smoothProgress]);
 
   const handleToggleSound = useCallback(() => {
     const audio = audioRef.current;
@@ -510,11 +520,7 @@ function TkmScrollEntranceStage({
       userMutedRef.current = false;
       setIsMuted(false);
       audio.muted = false;
-      const p = progressRef.current;
-      audio.volume =
-        p >= 0.8
-          ? MAX_AUDIO_VOLUME * Math.max(0, 1 - (p - 0.8) / 0.18)
-          : MAX_AUDIO_VOLUME;
+      audio.volume = computeScrollVolume(progressRef.current);
       audio
         .play()
         .then(() => setIsPlaying(true))
@@ -523,6 +529,16 @@ function TkmScrollEntranceStage({
         });
     }
   }, [isMuted]);
+
+  const handleSkip = useCallback(() => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    if (audioRef.current) {
+      audioRef.current.pause();
+    }
+    const sectionHeight = containerRef.current?.offsetHeight ?? 0;
+    onComplete(sectionHeight);
+  }, [onComplete]);
 
   // Once the visitor scrolls completely past the entrance into the site, retire it seamlessly
   useEffect(() => {
@@ -612,7 +628,7 @@ function TkmScrollEntranceStage({
     <section
       ref={containerRef}
       aria-label="TKM College of Engineering walk-in entrance"
-      className="relative h-[260vh] w-full bg-[#f6eedc] md:h-[320vh]"
+      className="relative h-[360vh] w-full bg-[#f6eedc] md:h-[450vh]"
     >
       {/* Sticky Full-Viewport Cinema Stage */}
       <div className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-[#f6eedc]">
@@ -638,22 +654,22 @@ function TkmScrollEntranceStage({
           className="hidden"
         />
 
-        {/* Subtle Top-Right Morning Sound Toggle Pill */}
+        {/* Subtle Top-Right Morning Sound Toggle & Skip Controls */}
         <motion.div
-          style={{ opacity: soundPillOpacity }}
-          className="absolute right-4 top-4 z-40 md:right-6 md:top-5"
+          ref={controlsRef}
+          aria-hidden={controlsHidden}
+          style={{ opacity: controlsOpacity }}
+          className={`absolute right-4 top-4 z-40 flex items-center gap-2 md:right-6 md:top-5 ${
+            controlsHidden ? "pointer-events-none invisible" : ""
+          }`}
         >
           <button
-            ref={soundButtonRef}
             type="button"
             onClick={handleToggleSound}
-            aria-label={
-              isPlaying
-                ? "Mute campus morning sound"
-                : "Play campus morning sound"
-            }
+            tabIndex={controlsHidden ? -1 : undefined}
+            aria-label="Campus morning sound"
             aria-pressed={isPlaying}
-            className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-[12px] font-bold uppercase tracking-[0.1em] shadow-[0_4px_16px_rgba(44,28,16,0.14)] backdrop-blur-md transition-colors ${
+            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-[12px] font-bold uppercase tracking-[0.1em] shadow-[0_4px_16px_rgba(44,28,16,0.14)] backdrop-blur-md transition-colors md:min-h-[40px] ${
               isPlaying
                 ? "border-[#34312d]/20 bg-[#f6eedc]/90 text-[#34312d] hover:bg-[#fffaf0]"
                 : isMuted
@@ -678,12 +694,21 @@ function TkmScrollEntranceStage({
               </>
             )}
           </button>
+          <button
+            type="button"
+            onClick={handleSkip}
+            tabIndex={controlsHidden ? -1 : undefined}
+            aria-label="Skip entrance animation"
+            className="inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[#34312d]/20 bg-[#f6eedc]/85 px-4 py-2 text-[12px] font-bold uppercase tracking-[0.1em] text-[#554b3f] shadow-[0_4px_16px_rgba(44,28,16,0.14)] backdrop-blur-md transition-colors hover:bg-[#fffaf0] hover:text-[#2f231b] md:min-h-[40px]"
+          >
+            <span>Skip</span>
+          </button>
         </motion.div>
 
         {/* Responsive Stage Layout:
             - Mobile (<768px): Centered Warm Scrapbook Cinema Frame (uncropped 16:9) with heading above & scroll cue below
             - Desktop (>=768px): Full-bleed edge-to-edge 100vw x 100dvh cinema canvas */}
-        <div className="relative flex h-full w-full flex-col items-center justify-between px-4 pb-8 pt-16 md:block md:p-0">
+        <div className="relative flex h-full w-full flex-col items-center justify-between px-4 pb-8 pt-[72px] md:block md:p-0">
           {/* MOBILE TOP HEADING AREA (transitions between Beat 1 and Beat 2) */}
           <div className="relative z-20 grid w-full max-w-[440px] shrink-0 place-items-center text-center md:hidden">
             {/* Mobile Beat 1 (0% - 25%) */}
@@ -836,7 +861,7 @@ function TkmScrollEntranceStage({
           </div>
         </div>
 
-        {/* 85% - 100% Warm Paper Cross-Fade Veil directly into Hero */}
+        {/* 88% - 100% Warm Paper Cross-Fade Veil directly into Hero */}
         <motion.div
           aria-hidden="true"
           style={{ opacity: fadeOutVeilOpacity }}

@@ -36,9 +36,10 @@ export function Hero() {
       <div className="hero-inner">
         <div className="hero-copy">
           <div className="hero-kicker">
-            <span className="kicker-line" />
+            <span className="kicker-line" aria-hidden="true" />
             <span>TKM COLLEGE OF ENGINEERING</span>
             <span className="kicker-year">· EST. 2025</span>
+            <span className="kicker-line kicker-line-end" aria-hidden="true" />
           </div>
 
           <motion.h1
@@ -52,9 +53,9 @@ export function Hero() {
           </motion.h1>
 
           <p className="hero-malayalam">
-            <KahanniLogo size={32} />
+            <KahanniLogo size={30} />
             <span>Kahanni</span>
-            <Heart size={18} fill="currentColor" aria-hidden="true" />
+            <Heart size={17} fill="currentColor" aria-hidden="true" />
           </p>
 
           <p className="hero-description">
@@ -124,10 +125,12 @@ export function Hero() {
         <span className="hero-meta-spacer" aria-hidden="true" />
         <a className="scroll-cue" href="#people">
           <span>SCROLL TO REMEMBER</span>
-          <ArrowDown size={15} aria-hidden="true" />
+          <span className="scroll-cue-arrow" aria-hidden="true">
+            <ArrowDown size={14} />
+          </span>
         </a>
         <div className="hero-bottom-note">
-          <Camera size={15} aria-hidden="true" />
+          <Camera size={14} className="hero-bottom-note-icon" aria-hidden="true" />
           <span>REAL PEOPLE. REAL MEMORIES. ALWAYS A WORK IN PROGRESS.</span>
         </div>
       </div>

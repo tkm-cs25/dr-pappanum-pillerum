@@ -1,0 +1,187 @@
+name: CI/CD — Kahanni
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  VERCEL_CLI_VERSION: "54.7.1"
+
+jobs:
+  ci:
+    name: Typecheck, Lint, Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npx vitest run tests/action-result.test.ts tests/url-validation.test.ts
+
+      - name: Run full integration tests (when DATABASE_URL secret is configured)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          CONFESSION_HASH_SECRET: ${{ secrets.CONFESSION_HASH_SECRET }}
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          VERCEL_BLOB_STORE_HOST: ${{ secrets.VERCEL_BLOB_STORE_HOST }}
+        run: |
+          if [ -n "$DATABASE_URL" ]; then
+            npm run test
+          else
+            echo "DATABASE_URL secret not set — skipping Neon integration tests."
+          fi
+
+      - name: Verify production Next.js build
+        run: npm run build
+
+  deploy-preview:
+    name: Deploy Vercel Preview
+    needs: ci
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Check Vercel token
+        id: check
+        run: |
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping Preview deploy until VERCEL_TOKEN secret is configured in GitHub Actions."
+          fi
+
+      - name: Checkout repository
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Vercel CLI
+        if: steps.check.outputs.ready == 'true'
+        run: npm install -g "vercel@${VERCEL_CLI_VERSION}"
+
+      - name: Pull Vercel Preview environment
+        if: steps.check.outputs.ready == 'true'
+        run: vercel pull --yes --environment=preview
+
+      - name: Build for Vercel Preview
+        if: steps.check.outputs.ready == 'true'
+        run: vercel build
+
+      - name: Deploy Preview to Vercel
+        id: deploy
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          URL="$(vercel deploy --prebuilt --yes)"
+          echo "url=${URL}" >> "$GITHUB_OUTPUT"
+          echo "### Vercel Preview Deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Preview URL: ${URL}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment Preview URL on PR
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const marker = "<!-- kahanni-vercel-preview -->";
+            const body = `${marker}\n🚀 **Vercel Preview deployed:** ${{ steps.deploy.outputs.url }}`;
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+  deploy-production:
+    name: Deploy Vercel Production
+    needs: ci
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Check Vercel secrets
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::error::Missing VERCEL_TOKEN secret. Create a token at https://vercel.com/account/tokens and add it as VERCEL_TOKEN under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Vercel CLI
+        run: npm install -g "vercel@${VERCEL_CLI_VERSION}"
+
+      - name: Pull Vercel Production environment
+        run: vercel pull --yes --environment=production
+
+      - name: Build for Vercel Production
+        run: vercel build --prod
+
+      - name: Deploy Production to Vercel
+        run: |
+          URL="$(vercel deploy --prebuilt --prod --yes)"
+          echo "### Vercel Production Deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Production URL: ${URL}" >> "$GITHUB_STEP_SUMMARY"

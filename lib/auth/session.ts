@@ -26,10 +26,12 @@ export interface AuthSession {
  * - DOES NOT: Leak allowlist records or expose passwords/tokens.
  */
 export const getSession = cache(async (): Promise<AuthSession | null> => {
+  // Always read request headers first so Next.js never statically prerenders
+  // session-aware pages as logged-out HTML even when DATABASE_URL is absent at build time.
+  const reqHeaders = await headers();
   if (!process.env.DATABASE_URL) {
     return null;
   }
-  const reqHeaders = await headers();
   const result = await getAuth().api.getSession({ headers: reqHeaders });
   if (!result?.user) {
     return null;

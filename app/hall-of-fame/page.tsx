@@ -24,7 +24,7 @@ export default async function HallOfFamePage() {
       user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="button button-primary">
+          <Link href="/login?next=/hall-of-fame" className="button button-primary">
             Sign in to vote
           </Link>
         ) : null

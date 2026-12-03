@@ -32,7 +32,7 @@ export default async function ProjectsPage({
       user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="button button-primary">
+          <Link href="/login?next=/projects" className="button button-primary">
             Sign in to submit
           </Link>
         ) : null
@@ -41,7 +41,11 @@ export default async function ProjectsPage({
       {items.length === 0 ? (
         <div className="collection-paper mb-10">
           <strong>No approved projects on the shelf yet.</strong>
-          <small>Sign in as a batchmate to showcase what your team built.</small>
+          <small>
+            {session
+              ? "Submit what your team built below — Stewards approve it before it goes live."
+              : "Sign in as a batchmate to showcase what your team built."}
+          </small>
         </div>
       ) : (
         <div className="mb-12 grid grid-cols-1 gap-6 md:grid-cols-3">

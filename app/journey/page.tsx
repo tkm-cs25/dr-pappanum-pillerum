@@ -18,7 +18,7 @@ export default async function JourneyPage() {
       user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="button button-primary">
+          <Link href="/login?next=/journey" className="button button-primary">
             Sign in to add a milestone
           </Link>
         ) : null
@@ -27,7 +27,11 @@ export default async function JourneyPage() {
       {items.length === 0 ? (
         <div className="collection-paper mb-10">
           <strong>Our timeline is ready for its first chapter.</strong>
-          <small>Sign in as a batchmate to add a milestone.</small>
+          <small>
+            {session
+              ? "Submit the first milestone below — Stewards approve it before it goes live."
+              : "Sign in as a batchmate to add a milestone."}
+          </small>
         </div>
       ) : (
         <div className="timeline-preview mb-12">

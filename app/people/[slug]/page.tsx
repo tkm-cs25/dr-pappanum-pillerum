@@ -28,6 +28,13 @@ export default async function PersonProfile({ params }: { params: Promise<{ slug
       backHref="/people"
       backLabel="All people"
       user={session ? { name: session.user.name, role: session.user.role } : null}
+      headerRight={
+        session?.user.id === profile.userId ? (
+          <Link href="/account#profile" className="text-link">
+            Edit my profile
+          </Link>
+        ) : null
+      }
     >
       <div className="scrapbook-card space-y-6 p-6 sm:p-8">
         {profile.avatarUrl && (

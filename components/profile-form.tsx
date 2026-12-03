@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { upload } from "@vercel/blob/client";
 import { saveMyProfileAction } from "@/lib/actions/people";
@@ -8,6 +10,7 @@ const ALLOWED_AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_AVATAR_BYTES = 8 * 1024 * 1024;
 
 interface ExistingProfile {
+  slug?: string;
   displayName: string;
   nickname: string | null;
   roleTagline: string;
@@ -18,7 +21,14 @@ interface ExistingProfile {
   socialsJson: { github?: string; linkedin?: string; instagram?: string };
 }
 
-export function ProfileForm({ existing }: { existing: ExistingProfile | null }) {
+export function ProfileForm({
+  existing,
+  defaultDisplayName = "",
+}: {
+  existing: ExistingProfile | null;
+  defaultDisplayName?: string;
+}) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const inFlightRef = useRef(false);
   const [avatarUrl, setAvatarUrl] = useState<string>(existing?.avatarUrl ?? "");
@@ -91,6 +101,7 @@ export function ProfileForm({ existing }: { existing: ExistingProfile | null }) 
         if (res.ok) {
           setAvatarChanged(false);
           setFeedback({ ok: true, text: res.message ?? "Saved!" });
+          router.refresh();
         } else {
           setFeedback({ ok: false, text: res.error });
         }
@@ -106,11 +117,18 @@ export function ProfileForm({ existing }: { existing: ExistingProfile | null }) 
         <h2 className="font-serif text-xl font-semibold text-[#34312d]">
           {existing ? "Edit your batch profile" : "Create your batch profile"}
         </h2>
-        {existing && (
-          <span className="rounded-[4px] bg-[#eee1c9] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#554b3f]">
-            Status: {existing.status}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {existing?.status === "approved" && existing.slug && (
+            <Link href={`/people/${existing.slug}`} className="text-link text-xs">
+              View public profile
+            </Link>
+          )}
+          {existing && (
+            <span className="rounded-[4px] bg-[#eee1c9] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#554b3f]">
+              Status: {existing.status}
+            </span>
+          )}
+        </div>
       </div>
 
       {existing?.status === "pending" && (
@@ -135,7 +153,7 @@ export function ProfileForm({ existing }: { existing: ExistingProfile | null }) 
             // eslint-disable-next-line @next/next/no-img-element
             <img src={avatarUrl} alt="Profile preview" className="h-full w-full object-cover" />
           ) : (
-            <span>{(existing?.displayName ?? "B").slice(0, 2).toUpperCase()}</span>
+            <span>{(existing?.displayName || defaultDisplayName || "B").slice(0, 2).toUpperCase()}</span>
           )}
         </div>
         <div className="min-w-0 flex-1 space-y-2">
@@ -180,7 +198,7 @@ export function ProfileForm({ existing }: { existing: ExistingProfile | null }) 
             id="profile-display-name"
             name="displayName"
             required
-            defaultValue={existing?.displayName ?? ""}
+            defaultValue={existing?.displayName ?? defaultDisplayName}
             className="scrapbook-input"
           />
         </div>

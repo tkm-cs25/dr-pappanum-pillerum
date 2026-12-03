@@ -30,7 +30,7 @@ export default async function TimeCapsulePage() {
       user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="button button-primary">
+          <Link href="/login?next=/time-capsule" className="button button-primary">
             Sign in to seal a letter
           </Link>
         ) : null
@@ -44,7 +44,11 @@ export default async function TimeCapsulePage() {
       {unlocked.length === 0 ? (
         <div className="collection-paper mb-10">
           <strong>No letters have reached their reveal date yet.</strong>
-          <small>Seal a letter below — it will unlock automatically on the date you choose.</small>
+          <small>
+            {session
+              ? "Seal a letter below — it will unlock automatically on the date you choose."
+              : "Sign in as a batchmate to seal a letter for a future reveal date."}
+          </small>
         </div>
       ) : (
         <div className="mb-12 space-y-5">

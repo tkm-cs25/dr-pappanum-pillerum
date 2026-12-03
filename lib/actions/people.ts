@@ -21,6 +21,7 @@ export async function saveMyProfileAction(formData: FormData): Promise<ActionRes
       consentApproved: formData.get("consentApproved") === "on" ? true : (false as never),
     });
 
+    revalidatePath("/account");
     revalidatePath("/people");
     revalidatePath(`/people/${profile.slug}`);
     revalidatePath("/admin");

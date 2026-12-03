@@ -4,7 +4,6 @@ import { getProfileByUserId, listApprovedProfiles } from "@/lib/services/people"
 import { ScrapbookShell } from "@/components/scrapbook-shell";
 import { StudentCard } from "@/components/student-card";
 import { ProfileForm } from "@/components/profile-form";
-import { ChangePasswordCard } from "@/components/change-password-card";
 
 function getInitials(name: string): string {
   return name
@@ -32,12 +31,12 @@ export default async function PeoplePage() {
       user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="button button-primary">
+          <Link href="/login?next=/people" className="button button-primary">
             Sign in to add yours
           </Link>
         ) : (
           <Link href="/account" className="text-link">
-            Account &amp; Password
+            My Account
           </Link>
         )
       }
@@ -45,7 +44,11 @@ export default async function PeoplePage() {
       {profiles.length === 0 ? (
         <div className="collection-paper mb-10">
           <strong>No approved profiles published yet.</strong>
-          <small>Sign in as an allowlisted batchmate to be the first face in the scrapbook.</small>
+          <small>
+            {session
+              ? "Submit your Profile below (or in My Account) to be the first face in the scrapbook."
+              : "Sign in as an allowlisted batchmate to be the first face in the scrapbook."}
+          </small>
         </div>
       ) : (
         <div className="student-grid mb-12">
@@ -63,12 +66,7 @@ export default async function PeoplePage() {
         </div>
       )}
 
-      {session && (
-        <div className="space-y-8">
-          <ProfileForm existing={myProfile} />
-          <ChangePasswordCard />
-        </div>
-      )}
+      {session && <ProfileForm existing={myProfile} defaultDisplayName={session.user.name} />}
     </ScrapbookShell>
   );
 }

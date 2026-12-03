@@ -23,15 +23,13 @@ function toInitials(name: string): string {
 
 export default async function Home() {
   const hasDb = Boolean(process.env.DATABASE_URL);
-  const [session, profiles, photos, milestones, projectsList] = hasDb
-    ? await Promise.all([
-        getSession(),
-        listApprovedProfiles(),
-        listApprovedPhotos(3),
-        listApprovedMilestones(),
-        listApprovedProjects(3),
-      ])
-    : [null, [], [], [], []];
+  const [session, profiles, photos, milestones, projectsList] = await Promise.all([
+    getSession(),
+    hasDb ? listApprovedProfiles() : Promise.resolve([]),
+    hasDb ? listApprovedPhotos(3) : Promise.resolve([]),
+    hasDb ? listApprovedMilestones() : Promise.resolve([]),
+    hasDb ? listApprovedProjects(3) : Promise.resolve([]),
+  ]);
 
   const featuredStudents = profiles.slice(0, 4);
   const featuredMilestones = milestones.slice(0, 2);

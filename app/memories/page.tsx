@@ -33,7 +33,7 @@ export default async function MemoriesPage({
       user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="button button-primary">
+          <Link href="/login?next=/memories" className="button button-primary">
             Sign in to upload
           </Link>
         ) : null
@@ -42,7 +42,11 @@ export default async function MemoriesPage({
       {approvedPhotos.length === 0 ? (
         <div className="collection-paper mb-10">
           <strong>No approved photographs uploaded yet.</strong>
-          <small>Upload batch photos below — Stewards approve them before they go live.</small>
+          <small>
+            {session
+              ? "Upload batch photos below — Stewards approve them before they go live."
+              : "Sign in as a batchmate to upload photos — Stewards approve them before they go live."}
+          </small>
         </div>
       ) : (
         <div className="mb-12 space-y-6">

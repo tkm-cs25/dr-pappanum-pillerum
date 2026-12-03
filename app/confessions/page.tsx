@@ -24,7 +24,7 @@ export default async function ConfessionsPage() {
       user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="button button-primary">
+          <Link href="/login?next=/confessions" className="button button-primary">
             Sign in to submit
           </Link>
         ) : null

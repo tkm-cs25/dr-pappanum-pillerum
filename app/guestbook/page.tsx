@@ -18,7 +18,7 @@ export default async function GuestbookPage() {
       user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="button button-primary">
+          <Link href="/login?next=/guestbook" className="button button-primary">
             Sign in to sign
           </Link>
         ) : null
@@ -27,7 +27,11 @@ export default async function GuestbookPage() {
       {entries.length === 0 ? (
         <div className="collection-paper mb-10">
           <strong>The guestbook is fresh and waiting.</strong>
-          <small>Sign in as a batchmate to leave the first note.</small>
+          <small>
+            {session
+              ? "Leave the first Guestbook Note below — Stewards approve it before it goes live."
+              : "Sign in as a batchmate to leave the first note."}
+          </small>
         </div>
       ) : (
         <div className="mb-12 grid grid-cols-1 gap-5 md:grid-cols-2">

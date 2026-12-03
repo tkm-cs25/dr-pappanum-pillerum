@@ -1,11 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 
 export function SignOutButton() {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const inFlightRef = useRef(false);
 
@@ -15,8 +13,8 @@ export function SignOutButton() {
     setLoading(true);
     try {
       await authClient.signOut();
-      router.push("/login");
-      router.refresh();
+      // Full navigation clears Next.js Client Router Cache so authenticated pages don't linger.
+      window.location.assign("/login");
     } finally {
       setLoading(false);
       inFlightRef.current = false;

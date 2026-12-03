@@ -64,7 +64,7 @@ const MODERATION_REGISTRY: Record<ModeratableEntity, ModerationRegistryEntry> = 
   profile: {
     table: studentProfiles,
     label: "Profile",
-    revalidatePaths: ["/admin", "/", "/people"],
+    revalidatePaths: ["/admin", "/", "/people", "/account"],
     hasUpdatedAt: true,
     async fetchPending(db) {
       const rows = await db

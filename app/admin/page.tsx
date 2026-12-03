@@ -24,7 +24,7 @@ export default async function AdminPage() {
           </small>
           {!session && (
             <div className="collection-actions">
-              <Link href="/login" className="button button-primary">
+              <Link href="/login?next=/admin" className="button button-primary">
                 Go to Sign In
               </Link>
             </div>
@@ -44,7 +44,7 @@ export default async function AdminPage() {
       user={{ name: session.user.name, role: session.user.role }}
       headerRight={
         <Link href="/account" className="text-link">
-          Change password
+          My Account
         </Link>
       }
     >

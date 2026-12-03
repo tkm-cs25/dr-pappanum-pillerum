@@ -1,4 +1,4 @@
-import { ArrowUpRight, Star } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 export function StudentCard({
   name,
@@ -27,21 +27,16 @@ export function StudentCard({
         ) : (
           <>
             <span>{initials}</span>
-            <small>
-              PHOTO
-              <br />
-              GOES HERE
-            </small>
+            <small>PORTRAIT SOON</small>
           </>
         )}
-        <Star className="student-star" size={17} />
       </div>
       <div className="student-info">
         <div>
           <h3>{name}</h3>
           <p>{role}</p>
         </div>
-        <span className="student-arrow">
+        <span className="student-arrow" aria-hidden="true">
           <ArrowUpRight size={17} />
         </span>
       </div>

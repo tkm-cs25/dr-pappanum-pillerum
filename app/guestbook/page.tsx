@@ -12,12 +12,13 @@ export default async function GuestbookPage() {
 
   return (
     <ScrapbookShell
-      eyebrow="LEAVE YOUR MARK"
+      eyebrow="GUESTBOOK"
       title="A note for the people who were here."
-      description="A public wall of messages, thank-yous and tiny reminders. Entries appear after Steward approval."
+      description="A public wall of messages, thank-yous and tiny reminders. Guestbook Notes appear after Steward approval."
+      user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="text-sm font-medium text-[#A65E3F] underline">
+          <Link href="/login" className="button button-primary">
             Sign in to sign
           </Link>
         ) : null
@@ -31,9 +32,9 @@ export default async function GuestbookPage() {
       ) : (
         <div className="mb-12 grid grid-cols-1 gap-5 md:grid-cols-2">
           {entries.map((entry) => (
-            <article key={entry.id} className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6">
-              <p className="text-base leading-relaxed text-[#34312D]">“{entry.message}”</p>
-              <footer className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#A65E3F]">
+            <article key={entry.id} className="scrapbook-card p-6">
+              <p className="text-base leading-relaxed text-[#34312d] break-words">“{entry.message}”</p>
+              <footer className="mt-4 text-xs font-bold uppercase tracking-wider text-[#87452f]">
                 — {entry.authorDisplayName}
               </footer>
             </article>

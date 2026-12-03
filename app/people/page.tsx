@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getSession } from "@/lib/auth/session";
 import { getProfileByUserId, listApprovedProfiles } from "@/lib/services/people";
 import { ScrapbookShell } from "@/components/scrapbook-shell";
+import { StudentCard } from "@/components/student-card";
 import { ProfileForm } from "@/components/profile-form";
 import { ChangePasswordCard } from "@/components/change-password-card";
 
@@ -25,16 +26,17 @@ export default async function PeoplePage() {
 
   return (
     <ScrapbookShell
-      eyebrow="THE PEOPLE BEHIND THE MADNESS"
+      eyebrow="PEOPLE · 2025 CSE"
       title="Every face has a story."
-      description="A directory of the people who turned a classroom into a community. Profiles appear after batchmate consent and Steward approval."
+      description="A directory of the batchmates who turned a classroom into a community. Profiles appear after batchmate consent and Steward approval."
+      user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="text-sm font-medium text-[#A65E3F] underline">
+          <Link href="/login" className="button button-primary">
             Sign in to add yours
           </Link>
         ) : (
-          <Link href="/account" className="text-sm font-medium text-[#A65E3F] underline">
+          <Link href="/account" className="text-link">
             Account &amp; Password
           </Link>
         )
@@ -43,28 +45,19 @@ export default async function PeoplePage() {
       {profiles.length === 0 ? (
         <div className="collection-paper mb-10">
           <strong>No approved profiles published yet.</strong>
-          <small>Sign in as an allowlisted batchmate below to be the first face in the scrapbook.</small>
+          <small>Sign in as an allowlisted batchmate to be the first face in the scrapbook.</small>
         </div>
       ) : (
-        <div className="mb-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="student-grid mb-12">
           {profiles.map((p) => (
-            <Link
-              key={p.id}
-              href={`/people/${p.slug}`}
-              className="group rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-5 transition hover:-translate-y-1 hover:shadow-md"
-            >
-              <div className="mb-4 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-[#EFE4CC] font-serif text-lg font-semibold text-[#34312D]">
-                {p.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.avatarUrl} alt={p.displayName} loading="lazy" className="h-full w-full object-cover" />
-                ) : (
-                  getInitials(p.displayName)
-                )}
-              </div>
-              <h3 className="font-serif text-lg font-semibold text-[#34312D] group-hover:text-[#A65E3F]">
-                {p.displayName}
-              </h3>
-              <p className="mt-1 text-sm text-[#6E655A]">{p.roleTagline}</p>
+            <Link key={p.id} href={`/people/${p.slug}`} className="student-card-link">
+              <StudentCard
+                name={p.displayName}
+                role={p.roleTagline}
+                initials={getInitials(p.displayName)}
+                color={p.accentColor}
+                avatarUrl={p.avatarUrl}
+              />
             </Link>
           ))}
         </div>

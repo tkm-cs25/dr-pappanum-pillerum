@@ -28,7 +28,7 @@ export function SignOutButton() {
       type="button"
       disabled={loading}
       onClick={handleSignOut}
-      className="rounded-full border border-[#D9B98C] bg-[#FAF4E8] px-3.5 py-1 text-xs font-semibold text-[#34312D] transition hover:bg-[#EFE4CC] disabled:opacity-50"
+      className="scrapbook-btn-secondary"
     >
       {loading ? "Signing out..." : "Sign out"}
     </button>

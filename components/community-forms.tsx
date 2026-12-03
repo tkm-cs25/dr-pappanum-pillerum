@@ -35,43 +35,50 @@ export function ConfessionForm() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 space-y-4"
-    >
-      <h2 className="font-serif text-xl text-[#34312D]">Leave an anonymous note</h2>
-      <p className="text-xs text-[#6E655A]">
-        Your identity is never stored with this confession. Up to 5 notes per day, published after Steward review.
-      </p>
-      <textarea
-        name="body"
-        required
-        minLength={10}
-        maxLength={1000}
-        rows={4}
-        placeholder="Keep it kind. Keep it real."
-        className="w-full rounded-lg border border-[#D9B98C] bg-white p-3 text-sm text-[#34312D]"
-      />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <select
-          name="noteColor"
-          defaultValue="yellow"
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        >
-          <option value="yellow">Warm Yellow Paper</option>
-          <option value="pink">Blush Pink Paper</option>
-          <option value="green">Sage Green Paper</option>
-        </select>
-        <button
-          type="submit"
-          disabled={isPending}
-          className="rounded-full bg-[#34312D] px-6 py-2 text-sm font-medium text-[#F6EEDC] disabled:opacity-50"
-        >
+    <form onSubmit={handleSubmit} className="scrapbook-card space-y-5 p-6">
+      <div>
+        <h2 className="font-serif text-xl font-semibold text-[#34312d]">Leave an anonymous note</h2>
+        <p className="mt-1 text-sm text-[#5d5347]">
+          Your identity is never stored with this confession. Up to 5 notes per day, published after Steward review.
+        </p>
+      </div>
+      <div>
+        <label htmlFor="confession-body" className="scrapbook-label">
+          Your Confession
+        </label>
+        <textarea
+          id="confession-body"
+          name="body"
+          required
+          minLength={10}
+          maxLength={1000}
+          rows={4}
+          placeholder="Keep it kind. Keep it real."
+          className="scrapbook-input"
+        />
+      </div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-[200px]">
+          <label htmlFor="confession-color" className="scrapbook-label">
+            Paper Color
+          </label>
+          <select id="confession-color" name="noteColor" defaultValue="yellow" className="scrapbook-input">
+            <option value="yellow">Warm Yellow Paper</option>
+            <option value="pink">Blush Pink Paper</option>
+            <option value="green">Sage Green Paper</option>
+          </select>
+        </div>
+        <button type="submit" disabled={isPending} className="scrapbook-btn-dark">
           {isPending ? "Sending..." : "Submit anonymously"}
         </button>
       </div>
       {feedback && (
-        <p className={`rounded-lg px-3 py-2 text-sm ${feedback.ok ? "bg-[#526B50]/15 text-[#354B34]" : "bg-[#A65E3F]/15 text-[#8B4326]"}`}>
+        <p
+          role="status"
+          className={`rounded-[4px] px-3.5 py-2.5 text-sm font-medium ${
+            feedback.ok ? "bg-[#526b50]/15 text-[#354b34]" : "bg-[#a65e3f]/12 text-[#75351f]"
+          }`}
+        >
           {feedback.text}
         </p>
       )}
@@ -107,36 +114,46 @@ export function GuestbookForm({ defaultName }: { defaultName: string }) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 space-y-4"
-    >
-      <h2 className="font-serif text-xl text-[#34312D]">Sign the guestbook</h2>
-      <input
-        name="authorDisplayName"
-        required
-        defaultValue={defaultName}
-        placeholder="Your name"
-        className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-      />
-      <textarea
-        name="message"
-        required
-        minLength={5}
-        maxLength={800}
-        rows={3}
-        placeholder="A thank-you, memory, or message for the batch..."
-        className="w-full rounded-lg border border-[#D9B98C] bg-white p-3 text-sm text-[#34312D]"
-      />
-      <button
-        type="submit"
-        disabled={isPending}
-        className="rounded-full bg-[#34312D] px-6 py-2 text-sm font-medium text-[#F6EEDC] disabled:opacity-50"
-      >
+    <form onSubmit={handleSubmit} className="scrapbook-card space-y-5 p-6">
+      <h2 className="font-serif text-xl font-semibold text-[#34312d]">Sign the guestbook</h2>
+      <div>
+        <label htmlFor="guestbook-author" className="scrapbook-label">
+          Your Name
+        </label>
+        <input
+          id="guestbook-author"
+          name="authorDisplayName"
+          required
+          defaultValue={defaultName}
+          placeholder="Your name"
+          className="scrapbook-input"
+        />
+      </div>
+      <div>
+        <label htmlFor="guestbook-message" className="scrapbook-label">
+          Guestbook Note
+        </label>
+        <textarea
+          id="guestbook-message"
+          name="message"
+          required
+          minLength={5}
+          maxLength={800}
+          rows={3}
+          placeholder="A thank-you, memory, or message for the batch..."
+          className="scrapbook-input"
+        />
+      </div>
+      <button type="submit" disabled={isPending} className="scrapbook-btn-dark">
         {isPending ? "Signing..." : "Post to guestbook"}
       </button>
       {feedback && (
-        <p className={`rounded-lg px-3 py-2 text-sm ${feedback.ok ? "bg-[#526B50]/15 text-[#354B34]" : "bg-[#A65E3F]/15 text-[#8B4326]"}`}>
+        <p
+          role="status"
+          className={`rounded-[4px] px-3.5 py-2.5 text-sm font-medium ${
+            feedback.ok ? "bg-[#526b50]/15 text-[#354b34]" : "bg-[#a65e3f]/12 text-[#75351f]"
+          }`}
+        >
           {feedback.text}
         </p>
       )}
@@ -172,54 +189,70 @@ export function TimeCapsuleForm({ minRevealDate }: { minRevealDate?: string }) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 space-y-4"
-    >
-      <h2 className="font-serif text-xl text-[#34312D]">Seal a letter for the future</h2>
+    <form onSubmit={handleSubmit} className="scrapbook-card space-y-5 p-6">
+      <h2 className="font-serif text-xl font-semibold text-[#34312d]">Seal a letter for the future</h2>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <input
-          name="recipientLabel"
+        <div>
+          <label htmlFor="capsule-recipient" className="scrapbook-label">
+            Recipient
+          </label>
+          <input
+            id="capsule-recipient"
+            name="recipientLabel"
+            required
+            placeholder="To: Future 2025 CSE / My 2029 self"
+            className="scrapbook-input"
+          />
+        </div>
+        <div>
+          <label htmlFor="capsule-reveal-date" className="scrapbook-label">
+            Reveal Date
+          </label>
+          <input
+            id="capsule-reveal-date"
+            name="revealAt"
+            type="date"
+            min={minRevealDate}
+            max="2100-12-31"
+            required
+            className="scrapbook-input"
+          />
+        </div>
+      </div>
+      <div>
+        <label htmlFor="capsule-title" className="scrapbook-label">
+          Letter Title
+        </label>
+        <input id="capsule-title" name="title" required placeholder="Letter title" className="scrapbook-input" />
+      </div>
+      <div>
+        <label htmlFor="capsule-body" className="scrapbook-label">
+          Letter
+        </label>
+        <textarea
+          id="capsule-body"
+          name="body"
           required
-          placeholder="To: Future 2025 CSE / My 2029 self"
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        />
-        <input
-          name="revealAt"
-          type="date"
-          min={minRevealDate}
-          max="2100-12-31"
-          required
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
+          minLength={10}
+          rows={4}
+          placeholder="Dear future us..."
+          className="scrapbook-input"
         />
       </div>
-      <input
-        name="title"
-        required
-        placeholder="Letter title"
-        className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-      />
-      <textarea
-        name="body"
-        required
-        minLength={10}
-        rows={4}
-        placeholder="Dear future us..."
-        className="w-full rounded-lg border border-[#D9B98C] bg-white p-3 text-sm text-[#34312D]"
-      />
-      <label className="flex items-center gap-2 text-sm text-[#34312D]">
-        <input type="checkbox" name="isPublicOnReveal" defaultChecked />
+      <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 text-sm text-[#34312d]">
+        <input type="checkbox" name="isPublicOnReveal" defaultChecked className="h-4 w-4 accent-[#87452f]" />
         <span>Make this letter visible to the batch once its reveal date arrives</span>
       </label>
-      <button
-        type="submit"
-        disabled={isPending}
-        className="rounded-full bg-[#34312D] px-6 py-2 text-sm font-medium text-[#F6EEDC] disabled:opacity-50"
-      >
+      <button type="submit" disabled={isPending} className="scrapbook-btn-dark">
         {isPending ? "Sealing..." : "Seal in time capsule"}
       </button>
       {feedback && (
-        <p className={`rounded-lg px-3 py-2 text-sm ${feedback.ok ? "bg-[#526B50]/15 text-[#354B34]" : "bg-[#A65E3F]/15 text-[#8B4326]"}`}>
+        <p
+          role="status"
+          className={`rounded-[4px] px-3.5 py-2.5 text-sm font-medium ${
+            feedback.ok ? "bg-[#526b50]/15 text-[#354b34]" : "bg-[#a65e3f]/12 text-[#75351f]"
+          }`}
+        >
           {feedback.text}
         </p>
       )}

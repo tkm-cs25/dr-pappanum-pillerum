@@ -69,35 +69,47 @@ export default function LoginPage() {
           : "Activate your pre-approved 2025 CSE allowlist email with a personal password."
       }
     >
-      <div className="mx-auto max-w-md rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 shadow-sm">
-        <div className="mb-5 grid grid-cols-2 gap-2 rounded-full border border-[#D9B98C] bg-[#EFE4CC]/60 p-1">
+      <div className="scrapbook-card mx-auto max-w-md p-6">
+        <div
+          role="tablist"
+          aria-label="Authentication mode"
+          className="mb-5 grid grid-cols-2 gap-1.5 rounded-[6px] border border-[rgba(76,59,43,0.16)] bg-[#eee1c9]/75 p-1"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === "signin"}
             onClick={() => {
               setMode("signin");
               setError(null);
             }}
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-              mode === "signin" ? "bg-[#34312D] text-[#F6EEDC]" : "text-[#5C5349]"
+            className={`min-h-[42px] whitespace-nowrap rounded-[4px] px-3 py-2 text-sm font-semibold transition ${
+              mode === "signin"
+                ? "bg-[#34312d] text-[#fff8ed] shadow-xs"
+                : "text-[#534a3f] hover:text-[#34312d]"
             }`}
           >
             Sign in
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === "signup"}
             onClick={() => {
               setMode("signup");
               setError(null);
             }}
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-              mode === "signup" ? "bg-[#34312D] text-[#F6EEDC]" : "text-[#5C5349]"
+            className={`min-h-[42px] whitespace-nowrap rounded-[4px] px-3 py-2 text-sm font-semibold transition ${
+              mode === "signup"
+                ? "bg-[#34312d] text-[#fff8ed] shadow-xs"
+                : "text-[#534a3f] hover:text-[#34312d]"
             }`}
           >
             Claim allowlist
           </button>
         </div>
 
-        <p className="mb-5 rounded-lg border border-[#D9B98C]/70 bg-[#EFE4CC]/60 px-3.5 py-2.5 text-xs leading-relaxed text-[#5C5349]">
+        <p className="mb-5 rounded-[4px] border border-[rgba(76,59,43,0.16)] bg-[#eee1c9]/55 px-4 py-3 text-sm leading-relaxed text-[#534a3f]">
           {mode === "signin"
             ? "Use the TKMCE email and password provided by a Steward or your updated personal password. You can change your password anytime in Account settings."
             : "Only emails on the 2025 CSE batch allowlist can register. Contact a Steward if your email is not listed yet."}
@@ -106,10 +118,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === "signup" && (
             <div>
-              <label
-                htmlFor="login-name"
-                className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#6E655A]"
-              >
+              <label htmlFor="login-name" className="scrapbook-label">
                 Full Name
               </label>
               <input
@@ -120,16 +129,13 @@ export default function LoginPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your full name"
-                className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
+                className="scrapbook-input"
               />
             </div>
           )}
 
           <div>
-            <label
-              htmlFor="login-email"
-              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#6E655A]"
-            >
+            <label htmlFor="login-email" className="scrapbook-label">
               TKMCE Email
             </label>
             <input
@@ -139,15 +145,12 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@tkmce.ac.in"
-              className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
+              className="scrapbook-input"
             />
           </div>
 
           <div>
-            <label
-              htmlFor="login-password"
-              className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#6E655A]"
-            >
+            <label htmlFor="login-password" className="scrapbook-label">
               Password
             </label>
             <input
@@ -158,16 +161,13 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
-              className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
+              className="scrapbook-input"
             />
           </div>
 
           {mode === "signup" && (
             <div>
-              <label
-                htmlFor="login-invite"
-                className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#6E655A]"
-              >
+              <label htmlFor="login-invite" className="scrapbook-label">
                 Invite Code (if required)
               </label>
               <input
@@ -176,22 +176,21 @@ export default function LoginPage() {
                 value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value)}
                 placeholder="Optional batch invite code"
-                className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
+                className="scrapbook-input"
               />
             </div>
           )}
 
           {error && (
-            <p className="rounded-lg border border-[#A65E3F]/40 bg-[#A65E3F]/10 px-3 py-2 text-sm text-[#8B4326]">
+            <p
+              role="alert"
+              className="rounded-[4px] border border-[#87452f]/35 bg-[#a65e3f]/12 px-3.5 py-2.5 text-sm font-medium text-[#75351f]"
+            >
               {error}
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-full bg-[#34312D] px-5 py-2.5 text-sm font-medium text-[#F6EEDC] transition hover:opacity-90 disabled:opacity-50"
-          >
+          <button type="submit" disabled={loading} className="scrapbook-btn-dark w-full">
             {loading
               ? mode === "signin"
                 ? "Signing in..."

@@ -17,9 +17,11 @@ export default async function AccountPage() {
         <div className="collection-paper">
           <strong>Not signed in.</strong>
           <small>Sign in with your TKMCE email and password to update your account settings.</small>
-          <Link href="/login" className="mt-2 inline-block text-sm font-semibold text-[#A65E3F] underline">
-            Go to Sign In
-          </Link>
+          <div className="collection-actions">
+            <Link href="/login" className="button button-primary">
+              Go to Sign In
+            </Link>
+          </div>
         </div>
       </ScrapbookShell>
     );
@@ -30,10 +32,11 @@ export default async function AccountPage() {
       eyebrow={`ACCOUNT · ${session.user.role === "steward" ? "STEWARD" : "BATCHMATE"}`}
       title={session.user.name}
       description={session.user.email}
+      user={{ name: session.user.name, role: session.user.role }}
       headerRight={
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {session.user.role === "steward" && (
-            <Link href="/admin" className="text-sm font-medium text-[#A65E3F] underline">
+            <Link href="/admin" className="text-link">
               Steward Desk
             </Link>
           )}

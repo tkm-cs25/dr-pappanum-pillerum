@@ -109,107 +109,141 @@ export function MemoryUploadForms({
   return (
     <div className={isSteward ? "grid grid-cols-1 gap-6 lg:grid-cols-2" : "max-w-xl"}>
       {isSteward && (
-        <form
-          onSubmit={handleCreateAlbum}
-          className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 space-y-4"
-        >
-          <h2 className="font-serif text-xl text-[#34312D]">Create an album (Steward)</h2>
-          <input
-            name="title"
-            required
-            placeholder="Album title (e.g. First Semester Rain)"
-            className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-          />
-          <div className="grid grid-cols-2 gap-3">
+        <form onSubmit={handleCreateAlbum} className="scrapbook-card space-y-5 p-6">
+          <h2 className="font-serif text-xl font-semibold text-[#34312d]">Create an album (Steward)</h2>
+          <div>
+            <label htmlFor="album-title" className="scrapbook-label">
+              Album Title
+            </label>
             <input
-              name="category"
+              id="album-title"
+              name="title"
               required
-              placeholder="Category (Campus life, Trips)"
-              className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-            />
-            <input
-              name="eventDate"
-              required
-              placeholder="Date label (e.g. OCT 2025)"
-              className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
+              placeholder="e.g. First Semester Rain"
+              className="scrapbook-input"
             />
           </div>
-          <textarea
-            name="description"
-            rows={2}
-            placeholder="Optional description"
-            className="w-full rounded-lg border border-[#D9B98C] bg-white p-3 text-sm text-[#34312D]"
-          />
-          <button
-            type="submit"
-            disabled={isPending}
-            className="rounded-full bg-[#34312D] px-5 py-2 text-sm font-medium text-[#F6EEDC] disabled:opacity-50"
-          >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="album-category" className="scrapbook-label">
+                Category
+              </label>
+              <input
+                id="album-category"
+                name="category"
+                required
+                placeholder="Campus life, Trips"
+                className="scrapbook-input"
+              />
+            </div>
+            <div>
+              <label htmlFor="album-date" className="scrapbook-label">
+                Date Label
+              </label>
+              <input
+                id="album-date"
+                name="eventDate"
+                required
+                placeholder="e.g. OCT 2025"
+                className="scrapbook-input"
+              />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="album-description" className="scrapbook-label">
+              Description (optional)
+            </label>
+            <textarea
+              id="album-description"
+              name="description"
+              rows={2}
+              placeholder="A short note about this album"
+              className="scrapbook-input"
+            />
+          </div>
+          <button type="submit" disabled={isPending} className="scrapbook-btn-dark">
             {isPending ? "Creating..." : "Create album"}
           </button>
           {albumMsg && (
-            <p className={`rounded-lg px-3 py-2 text-sm ${albumMsg.ok ? "bg-[#526B50]/15 text-[#354B34]" : "bg-[#A65E3F]/15 text-[#8B4326]"}`}>
+            <p
+              role="status"
+              className={`rounded-[4px] px-3.5 py-2.5 text-sm font-medium ${
+                albumMsg.ok ? "bg-[#526b50]/15 text-[#354b34]" : "bg-[#a65e3f]/12 text-[#75351f]"
+              }`}
+            >
               {albumMsg.text}
             </p>
           )}
         </form>
       )}
 
-      <form
-        onSubmit={handlePhotoUpload}
-        className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 space-y-4"
-      >
-        <h2 className="font-serif text-xl text-[#34312D]">Upload a photo</h2>
+      <form onSubmit={handlePhotoUpload} className="scrapbook-card space-y-5 p-6">
+        <h2 className="font-serif text-xl font-semibold text-[#34312d]">Upload a photo</h2>
         {albums.length === 0 && (
-          <p className="text-xs text-[#6E655A]">
+          <p className="text-sm text-[#5d5347]">
             No albums exist yet. A Steward needs to create the first album before photos can be uploaded.
           </p>
         )}
-        <select
-          name="albumId"
-          required
-          className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        >
-          <option value="">Select an album...</option>
-          {albums.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.title} ({a.eventDate})
-            </option>
-          ))}
-        </select>
-        <input
-          name="file"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          required
-          className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <input
-            name="caption"
-            required
-            placeholder="Photo caption"
-            className="sm:col-span-2 rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-          />
-          <select
-            name="shape"
-            defaultValue="square"
-            className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-          >
-            <option value="square">Square</option>
-            <option value="tall">Tall</option>
-            <option value="wide">Wide</option>
+        <div>
+          <label htmlFor="photo-album" className="scrapbook-label">
+            Album
+          </label>
+          <select id="photo-album" name="albumId" required className="scrapbook-input">
+            <option value="">Select an album...</option>
+            {albums.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.title} ({a.eventDate})
+              </option>
+            ))}
           </select>
         </div>
-        <button
-          type="submit"
-          disabled={uploading || albums.length === 0}
-          className="rounded-full bg-[#34312D] px-5 py-2 text-sm font-medium text-[#F6EEDC] disabled:opacity-50"
-        >
-          {uploading ? "Uploading to Vercel Blob..." : "Upload photo"}
+        <div>
+          <label htmlFor="photo-file" className="scrapbook-label">
+            Photo File (JPEG, PNG, WebP · max 8 MB)
+          </label>
+          <input
+            id="photo-file"
+            name="file"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            required
+            className="scrapbook-input file:mr-3 file:rounded-[4px] file:border-0 file:bg-[#34312d] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#fff8ed]"
+          />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="sm:col-span-2">
+            <label htmlFor="photo-caption" className="scrapbook-label">
+              Caption
+            </label>
+            <input
+              id="photo-caption"
+              name="caption"
+              required
+              placeholder="Photo caption"
+              className="scrapbook-input"
+            />
+          </div>
+          <div>
+            <label htmlFor="photo-shape" className="scrapbook-label">
+              Frame Shape
+            </label>
+            <select id="photo-shape" name="shape" defaultValue="square" className="scrapbook-input">
+              <option value="square">Square</option>
+              <option value="tall">Tall</option>
+              <option value="wide">Wide</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" disabled={uploading || albums.length === 0} className="scrapbook-btn-dark">
+          {uploading ? "Uploading photo..." : "Upload photo"}
         </button>
         {photoMsg && (
-          <p className={`rounded-lg px-3 py-2 text-sm ${photoMsg.ok ? "bg-[#526B50]/15 text-[#354B34]" : "bg-[#A65E3F]/15 text-[#8B4326]"}`}>
+          <p
+            role="status"
+            className={`rounded-[4px] px-3.5 py-2.5 text-sm font-medium ${
+              photoMsg.ok ? "bg-[#526b50]/15 text-[#354b34]" : "bg-[#a65e3f]/12 text-[#75351f]"
+            }`}
+          >
             {photoMsg.text}
           </p>
         )}
@@ -246,55 +280,77 @@ export function MilestoneForm() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 space-y-4"
-    >
-      <h2 className="font-serif text-xl text-[#34312D]">Add a batch milestone</h2>
+    <form onSubmit={handleSubmit} className="scrapbook-card space-y-5 p-6">
+      <h2 className="font-serif text-xl font-semibold text-[#34312d]">Add a batch milestone</h2>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <input
-          name="title"
-          required
-          placeholder="Milestone title"
-          className="md:col-span-2 rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        />
-        <input
-          name="eventDate"
-          type="date"
-          required
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        />
+        <div className="md:col-span-2">
+          <label htmlFor="milestone-title" className="scrapbook-label">
+            Milestone Title
+          </label>
+          <input
+            id="milestone-title"
+            name="title"
+            required
+            placeholder="Milestone title"
+            className="scrapbook-input"
+          />
+        </div>
+        <div>
+          <label htmlFor="milestone-date" className="scrapbook-label">
+            Event Date
+          </label>
+          <input id="milestone-date" name="eventDate" type="date" required className="scrapbook-input" />
+        </div>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <input
-          name="displayDateLabel"
+        <div>
+          <label htmlFor="milestone-label" className="scrapbook-label">
+            Display Date Label
+          </label>
+          <input
+            id="milestone-label"
+            name="displayDateLabel"
+            required
+            placeholder="e.g. AUGUST 2025"
+            className="scrapbook-input"
+          />
+        </div>
+        <div>
+          <label htmlFor="milestone-category" className="scrapbook-label">
+            Category
+          </label>
+          <input
+            id="milestone-category"
+            name="category"
+            defaultValue="Campus"
+            placeholder="Campus, Trips, Hackathon"
+            className="scrapbook-input"
+          />
+        </div>
+      </div>
+      <div>
+        <label htmlFor="milestone-summary" className="scrapbook-label">
+          Story
+        </label>
+        <textarea
+          id="milestone-summary"
+          name="summary"
           required
-          placeholder="Display label (e.g. AUGUST 2025)"
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        />
-        <input
-          name="category"
-          defaultValue="Campus"
-          placeholder="Category (Campus, Trips, Hackathon)"
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
+          rows={3}
+          placeholder="What happened that day?"
+          className="scrapbook-input"
         />
       </div>
-      <textarea
-        name="summary"
-        required
-        rows={3}
-        placeholder="What happened that day?"
-        className="w-full rounded-lg border border-[#D9B98C] bg-white p-3 text-sm text-[#34312D]"
-      />
-      <button
-        type="submit"
-        disabled={isPending}
-        className="rounded-full bg-[#34312D] px-6 py-2 text-sm font-medium text-[#F6EEDC] disabled:opacity-50"
-      >
+      <button type="submit" disabled={isPending} className="scrapbook-btn-dark">
         {isPending ? "Submitting..." : "Submit milestone"}
       </button>
       {feedback && (
-        <p className={`rounded-lg px-3 py-2 text-sm ${feedback.ok ? "bg-[#526B50]/15 text-[#354B34]" : "bg-[#A65E3F]/15 text-[#8B4326]"}`}>
+        <p
+          role="status"
+          className={`rounded-[4px] px-3.5 py-2.5 text-sm font-medium ${
+            feedback.ok ? "bg-[#526b50]/15 text-[#354b34]" : "bg-[#a65e3f]/12 text-[#75351f]"
+          }`}
+        >
           {feedback.text}
         </p>
       )}

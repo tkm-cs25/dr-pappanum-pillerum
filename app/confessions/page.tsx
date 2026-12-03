@@ -18,12 +18,13 @@ export default async function ConfessionsPage() {
 
   return (
     <ScrapbookShell
-      eyebrow="THE THINGS WE NEVER SAID OUT LOUD"
+      eyebrow="CONFESSIONS"
       title="Leave it here. Let it be kind."
       description="Anonymous confessions and appreciation notes, published only after Steward moderation. No names are stored."
+      user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="text-sm font-medium text-[#A65E3F] underline">
+          <Link href="/login" className="button button-primary">
             Sign in to submit
           </Link>
         ) : null

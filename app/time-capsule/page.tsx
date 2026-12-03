@@ -24,19 +24,21 @@ export default async function TimeCapsulePage() {
 
   return (
     <ScrapbookShell
-      eyebrow="FOR THE FUTURE US"
+      eyebrow="TIME CAPSULE"
       title="Write it now. Open it later."
-      description="Letters to future selves and messages from the batch, sealed safely in Neon until their reveal date."
+      description="Letters to future selves and messages from the batch, kept sealed until their scheduled reveal date."
+      user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="text-sm font-medium text-[#A65E3F] underline">
+          <Link href="/login" className="button button-primary">
             Sign in to seal a letter
           </Link>
         ) : null
       }
     >
-      <div className="mb-8 rounded-xl border border-[#D9B98C] bg-[#EFE4CC]/60 px-5 py-3 text-sm text-[#34312D]">
-        <strong>{sealedCount}</strong> approved letter{sealedCount === 1 ? "" : "s"} currently sealed for future reveal dates.
+      <div className="mb-8 rounded-[6px] border border-[rgba(76,59,43,0.16)] bg-[#eee1c9]/75 px-5 py-3.5 text-sm text-[#34312d]">
+        <strong>{sealedCount}</strong> approved Time Capsule {sealedCount === 1 ? "Letter" : "Letters"} currently
+        sealed for future reveal dates.
       </div>
 
       {unlocked.length === 0 ? (
@@ -47,12 +49,14 @@ export default async function TimeCapsulePage() {
       ) : (
         <div className="mb-12 space-y-5">
           {unlocked.map((letter) => (
-            <article key={letter.id} className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#526B50]">
+            <article key={letter.id} className="scrapbook-card p-6">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#354b34]">
                 TO: {letter.recipientLabel}
               </span>
-              <h3 className="mt-1 font-serif text-xl text-[#34312D]">{letter.title}</h3>
-              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#34312D]">
+              <h3 className="mt-1 font-serif text-xl font-semibold text-[#34312d] break-words">
+                {letter.title}
+              </h3>
+              <p className="mt-3 max-w-prose whitespace-pre-line text-base leading-relaxed text-[#34312d] break-words">
                 {letter.body}
               </p>
             </article>
@@ -62,11 +66,13 @@ export default async function TimeCapsulePage() {
 
       {session && myLetters.length > 0 && (
         <section className="mb-12 space-y-4">
-          <h2 className="font-serif text-xl text-[#34312D]">Your Time Capsule Letters ({myLetters.length})</h2>
-          <div className="space-y-3">
+          <h2 className="font-serif text-2xl font-medium text-[#34312d]">
+            Your Time Capsule Letters ({myLetters.length})
+          </h2>
+          <div className="space-y-4">
             {myLetters.map((letter) => (
-              <article key={letter.id} className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs uppercase tracking-wider text-[#6E655A]">
+              <article key={letter.id} className="scrapbook-card p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-[#5d5347]">
                   <span>
                     TO: {letter.recipientLabel} · {letter.isPublicOnReveal ? "Public on reveal" : "Private"}
                   </span>
@@ -74,13 +80,15 @@ export default async function TimeCapsulePage() {
                     {letter.status} · Reveals {letter.revealAt.toISOString().slice(0, 10)}
                   </span>
                 </div>
-                <h3 className="mt-1 font-serif text-lg text-[#34312D]">{letter.title}</h3>
+                <h3 className="mt-2 font-serif text-lg font-semibold text-[#34312d] break-words">
+                  {letter.title}
+                </h3>
                 {letter.isUnlocked && letter.body ? (
-                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#34312D]">
+                  <p className="mt-2 max-w-prose whitespace-pre-line text-sm leading-relaxed text-[#34312d] break-words">
                     {letter.body}
                   </p>
                 ) : (
-                  <p className="mt-2 text-xs italic text-[#6E655A]">
+                  <p className="mt-2 text-sm italic text-[#5d5347]">
                     Sealed until {letter.revealAt.toISOString().slice(0, 10)}.
                   </p>
                 )}

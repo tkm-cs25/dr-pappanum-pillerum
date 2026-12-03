@@ -53,7 +53,7 @@ export default async function Home() {
         {featuredStudents.length > 0 ? (
           <div className="student-grid">
             {featuredStudents.map((student) => (
-              <Link key={student.id} href={`/people/${student.slug}`}>
+              <Link key={student.id} href={`/people/${student.slug}`} className="student-card-link">
                 <StudentCard
                   name={student.displayName}
                   role={student.roleTagline}
@@ -66,8 +66,8 @@ export default async function Home() {
           </div>
         ) : (
           <p className="demo-note">
-            <span className="demo-dot" /> Connected to Neon — approved 2025 CSE batchmate profiles will appear here as
-            batchmates join.
+            <span className="demo-dot" /> Approved 2025 CSE batchmate profiles will appear here as batchmates join the
+            scrapbook.
           </p>
         )}
       </section>
@@ -75,7 +75,7 @@ export default async function Home() {
       <section className="memory-section" id="memories">
         <div className="section-wrap">
           <SectionHeading
-            eyebrow="MEMORY LANE · OPEN WHENEVER YOU MISS US"
+            eyebrow="MEMORY LANE"
             title={"Some moments deserve\na permanent home."}
             note="A camera roll with a heartbeat. Add the blurry ones too — they usually hold the best stories."
             action="Open the albums"
@@ -85,8 +85,7 @@ export default async function Home() {
             <MemoryGallery memories={photos} />
           ) : (
             <p className="demo-note">
-              <span className="demo-dot" /> Memory Lane is live on Neon + Vercel Blob — upload the first approved batch
-              photos in Albums.
+              <span className="demo-dot" /> The albums are open — upload the first batch photographs in Memory Lane.
             </p>
           )}
         </div>
@@ -94,18 +93,18 @@ export default async function Home() {
 
       <section className="section-wrap journey-section" id="journey">
         <div className="journey-copy">
-          <span className="eyebrow">A TIMELINE OF US</span>
+          <span className="eyebrow">OUR JOURNEY</span>
           <h2>
             From “hello” to
             <br />
-            <em>remember when…</em>
+            remember when…
           </h2>
           <p>
             We’re still writing this part. The first introductions, the unexpected wins, the trips, the deadlines, the
             stories that somehow became legends.
           </p>
           <Link className="text-link" href="/journey">
-            Walk through our journey <ArrowUpRight size={17} />
+            Walk through our journey <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
         </div>
         <div className="timeline-preview">
@@ -133,11 +132,11 @@ export default async function Home() {
       <section className="awards-section" id="hall-of-fame">
         <div className="section-wrap awards-inner">
           <div className="award-stamp">
-            <Trophy size={31} strokeWidth={1.4} aria-hidden="true" />
+            <Trophy size={28} strokeWidth={1.5} aria-hidden="true" />
             <span>
-              UNOFFICIAL
+              BATCH
               <br />
-              BATCH HISTORY
+              AWARDS
             </span>
           </div>
           <div className="awards-copy">
@@ -145,29 +144,29 @@ export default async function Home() {
             <h2>
               Legends are not born.
               <br />
-              <em>They are selected by the batch.</em>
+              They are chosen by the batch.
             </h2>
             <p>
               The 2 AM debugger. The professional sleeper. The human Google. A little recognition for the characters who
               make the plot interesting.
             </p>
             <Link className="button button-dark" href="/hall-of-fame">
-              See the nominations <ArrowUpRight size={16} />
+              See the nominations <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           </div>
           <div className="award-list">
             <div>
-              <span>01</span>
+              <span className="award-list-dot" aria-hidden="true" />
               <strong>The 2 AM Debugger</strong>
               <small>For fixing what broke at 1:59 AM</small>
             </div>
             <div>
-              <span>02</span>
+              <span className="award-list-dot" aria-hidden="true" />
               <strong>The Human Google</strong>
               <small>Knows a guy who knows the answer</small>
             </div>
             <div>
-              <span>03</span>
+              <span className="award-list-dot" aria-hidden="true" />
               <strong>Last-Minute Legend</strong>
               <small>Deadline? What deadline?</small>
             </div>
@@ -177,7 +176,6 @@ export default async function Home() {
 
       <section className="community-section section-wrap" id="community">
         <SectionHeading
-          eyebrow="THE THINGS WE NEVER SAID OUT LOUD"
           title={"Leave a little piece\nof yourself here."}
           note="A thank-you, a confession, a message for someone who made the semester better. Keep it kind. Keep it real."
         />
@@ -189,7 +187,7 @@ export default async function Home() {
             </span>
             <p>“To the person who shared their notes before every exam — you saved more than my GPA.”</p>
             <b>
-              Leave a note anonymously <ArrowUpRight size={15} />
+              Leave a note anonymously <ArrowUpRight size={15} aria-hidden="true" />
             </b>
           </Link>
           <Link className="paper-note note-pink" href="/guestbook">
@@ -199,7 +197,7 @@ export default async function Home() {
             </span>
             <p>“If we ever forget how this started, let this place remind us.”</p>
             <b>
-              Sign the guestbook <ArrowUpRight size={15} />
+              Sign the guestbook <ArrowUpRight size={15} aria-hidden="true" />
             </b>
           </Link>
           <Link className="paper-note note-green" href="/time-capsule">
@@ -209,7 +207,7 @@ export default async function Home() {
             </span>
             <p>“Dear future us, I hope we’re still laughing at the same silly things.”</p>
             <b>
-              Write to the future <ArrowUpRight size={15} />
+              Write to the future <ArrowUpRight size={15} aria-hidden="true" />
             </b>
           </Link>
         </div>
@@ -218,15 +216,15 @@ export default async function Home() {
       <section className="projects-band" id="projects">
         <div className="section-wrap projects-inner">
           <div>
-            <span className="eyebrow">BUILT BY THE PEOPLE IN THE ROOM</span>
+            <span className="eyebrow">BATCH PROJECTS</span>
             <h2>
-              Code. Create. Build.
+              Built by the people
               <br />
-              <em>Repeat.</em>
+              <em>in the room.</em>
             </h2>
             <p>From tiny experiments to ambitious ideas — a shelf for the things we made together.</p>
             <Link className="button button-outline" href="/projects">
-              Explore our projects <ArrowUpRight size={16} />
+              Explore our projects <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           </div>
 
@@ -239,24 +237,21 @@ export default async function Home() {
                     className={`project-card ${idx === 0 ? "project-one" : idx === 1 ? "project-two" : "project-three"}`}
                   >
                     <div className="project-window">
-                      <span />
-                      <span />
-                      <span />
+                      {idx === 0 ? (
+                        <Code2 size={24} aria-hidden="true" />
+                      ) : idx === 1 ? (
+                        <CalendarDays size={24} aria-hidden="true" />
+                      ) : (
+                        <Camera size={24} aria-hidden="true" />
+                      )}
                     </div>
-                    {idx === 0 ? (
-                      <Code2 size={28} aria-hidden="true" />
-                    ) : idx === 1 ? (
-                      <CalendarDays size={28} aria-hidden="true" />
-                    ) : (
-                      <Camera size={28} aria-hidden="true" />
-                    )}
                     <h3>{proj.title}</h3>
                     <p>{proj.category}</p>
                   </article>
                 ))}
               </div>
             ) : (
-              <span className="project-demo">LIVE SHELF READY — SUBMIT THE FIRST BATCH PROJECT</span>
+              <span className="project-demo">THE SHELF IS READY — SUBMIT THE FIRST BATCH PROJECT</span>
             )}
           </div>
         </div>
@@ -264,7 +259,6 @@ export default async function Home() {
 
       <section className="closing-section">
         <div className="closing-inner">
-          <span className="eyebrow">A NOTE TO OUR FUTURE SELVES</span>
           <h2>
             One day, this will all be
             <br />
@@ -276,7 +270,7 @@ export default async function Home() {
             The little things are the whole thing.
           </p>
           <Link className="button button-dark" href="/time-capsule">
-            Leave something for later <ArrowUpRight size={16} />
+            Leave something for later <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
           <span className="closing-doodle">with love, from all of us ♡</span>
         </div>

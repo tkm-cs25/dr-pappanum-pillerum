@@ -1,15 +1,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
-import { KahanniLogo } from "@/components/kahanni-logo";
+import { SiteHeader, type HeaderUser } from "@/components/site-header";
+import { Footer } from "@/components/footer";
 
 interface ScrapbookShellProps {
-  eyebrow: string;
+  eyebrow?: string;
   title: ReactNode;
   description: string;
   backHref?: string;
   backLabel?: string;
   headerRight?: ReactNode;
+  user?: HeaderUser | null;
   children: ReactNode;
 }
 
@@ -20,33 +22,28 @@ export function ScrapbookShell({
   backHref = "/",
   backLabel = "Back to home",
   headerRight,
+  user = null,
   children,
 }: ScrapbookShellProps) {
   return (
-    <main className="collection-page">
-      <header className="collection-top">
-        <Link href="/" className="collection-brand">
-          <KahanniLogo size={26} /> KAHANNI <span>· 2025 CSE</span>
-        </Link>
-        <div className="flex items-center gap-4">
-          {headerRight}
-          <Link href={backHref} className="collection-back">
-            <ArrowLeft size={15} /> {backLabel}
-          </Link>
-        </div>
-      </header>
+    <div className="collection-page" id="top">
+      <SiteHeader user={user} />
 
-      <section className="collection-hero" style={{ maxWidth: 1080 }}>
-        <span className="eyebrow">{eyebrow}</span>
+      <main className="collection-hero">
+        <div className="collection-subnav">
+          <Link href={backHref} className="collection-back">
+            <ArrowLeft size={16} aria-hidden="true" /> {backLabel}
+          </Link>
+          {headerRight && <div className="flex flex-wrap items-center gap-3">{headerRight}</div>}
+        </div>
+
+        {eyebrow && <span className="eyebrow">{eyebrow}</span>}
         <h1>{title}</h1>
         <p>{description}</p>
         <div className="mt-10 w-full text-left">{children}</div>
-      </section>
+      </main>
 
-      <footer className="collection-footer">
-        <span>WE WERE HERE. WE LIVED IT.</span>
-        <span>TKM COLLEGE OF ENGINEERING · B.TECH CSE · 2025</span>
-      </footer>
-    </main>
+      <Footer />
+    </div>
   );
 }

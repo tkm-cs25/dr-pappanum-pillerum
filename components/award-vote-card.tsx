@@ -21,7 +21,7 @@ export function VoteButton({
   const [err, setErr] = useState<string | null>(null);
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex shrink-0 flex-col items-end gap-1">
       <button
         type="button"
         disabled={disabled || isPending}
@@ -38,15 +38,15 @@ export function VoteButton({
             }
           });
         }}
-        className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-          isSelected
-            ? "bg-[#526B50] text-[#F6EEDC]"
-            : "border border-[#34312D] text-[#34312D] hover:bg-[#34312D] hover:text-[#F6EEDC]"
-        } disabled:opacity-50`}
+        className={isSelected ? "scrapbook-btn-olive" : "scrapbook-btn-secondary"}
       >
         {isPending ? "..." : isSelected ? `Voted (${voteCount})` : `Vote (${voteCount})`}
       </button>
-      {err && <span className="text-xs text-[#A65E3F]">{err}</span>}
+      {err && (
+        <span role="alert" className="text-xs font-medium text-[#87452f]">
+          {err}
+        </span>
+      )}
     </div>
   );
 }
@@ -85,52 +85,58 @@ export function NominationForm({
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 space-y-4"
-    >
-      <h2 className="font-serif text-xl text-[#34312D]">Nominate a batchmate</h2>
+    <form onSubmit={handleSubmit} className="scrapbook-card space-y-5 p-6">
+      <h2 className="font-serif text-xl font-semibold text-[#34312d]">Nominate a batchmate</h2>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <select
-          name="categoryId"
-          required
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        >
-          <option value="">Select award category...</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.title}
-            </option>
-          ))}
-        </select>
-        <select
-          name="nomineeProfileId"
-          required
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        >
-          <option value="">Select approved batchmate...</option>
-          {profiles.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.displayName}
-            </option>
-          ))}
-        </select>
+        <div>
+          <label htmlFor="nomination-category" className="scrapbook-label">
+            Award Category
+          </label>
+          <select id="nomination-category" name="categoryId" required className="scrapbook-input">
+            <option value="">Select award category...</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="nomination-profile" className="scrapbook-label">
+            Batchmate
+          </label>
+          <select id="nomination-profile" name="nomineeProfileId" required className="scrapbook-input">
+            <option value="">Select approved batchmate...</option>
+            {profiles.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.displayName}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
-      <input
-        name="reason"
-        required
-        placeholder="Why do they deserve this title? (keep it warm and fun)"
-        className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-      />
-      <button
-        type="submit"
-        disabled={isPending || profiles.length === 0}
-        className="rounded-full bg-[#34312D] px-6 py-2 text-sm font-medium text-[#F6EEDC] disabled:opacity-50"
-      >
+      <div>
+        <label htmlFor="nomination-reason" className="scrapbook-label">
+          Reason
+        </label>
+        <input
+          id="nomination-reason"
+          name="reason"
+          required
+          placeholder="Why do they deserve this title? (keep it warm and fun)"
+          className="scrapbook-input"
+        />
+      </div>
+      <button type="submit" disabled={isPending || profiles.length === 0} className="scrapbook-btn-dark">
         {isPending ? "Submitting..." : "Submit nomination"}
       </button>
       {feedback && (
-        <p className={`rounded-lg px-3 py-2 text-sm ${feedback.ok ? "bg-[#526B50]/15 text-[#354B34]" : "bg-[#A65E3F]/15 text-[#8B4326]"}`}>
+        <p
+          role="status"
+          className={`rounded-[4px] px-3.5 py-2.5 text-sm font-medium ${
+            feedback.ok ? "bg-[#526b50]/15 text-[#354b34]" : "bg-[#a65e3f]/12 text-[#75351f]"
+          }`}
+        >
           {feedback.text}
         </p>
       )}
@@ -166,61 +172,83 @@ export function ProjectSubmissionForm() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 space-y-4"
-    >
-      <h2 className="font-serif text-xl text-[#34312D]">Add your project to the shelf</h2>
+    <form onSubmit={handleSubmit} className="scrapbook-card space-y-5 p-6">
+      <h2 className="font-serif text-xl font-semibold text-[#34312d]">Add your project to the shelf</h2>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <input
-          name="title"
+        <div>
+          <label htmlFor="project-title" className="scrapbook-label">
+            Project Title
+          </label>
+          <input id="project-title" name="title" required placeholder="Project title" className="scrapbook-input" />
+        </div>
+        <div>
+          <label htmlFor="project-category" className="scrapbook-label">
+            Category
+          </label>
+          <input
+            id="project-category"
+            name="category"
+            required
+            placeholder="Web app, AI, Hardware..."
+            className="scrapbook-input"
+          />
+        </div>
+      </div>
+      <div>
+        <label htmlFor="project-tagline" className="scrapbook-label">
+          One-Line Summary
+        </label>
+        <input id="project-tagline" name="tagline" required placeholder="One-line summary" className="scrapbook-input" />
+      </div>
+      <div>
+        <label htmlFor="project-description" className="scrapbook-label">
+          Description
+        </label>
+        <textarea
+          id="project-description"
+          name="description"
           required
-          placeholder="Project title"
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        />
-        <input
-          name="category"
-          required
-          placeholder="Category (Web app, AI, Hardware...)"
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
+          rows={3}
+          placeholder="What does it do and what did your team build?"
+          className="scrapbook-input"
         />
       </div>
-      <input
-        name="tagline"
-        required
-        placeholder="One-line summary"
-        className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-      />
-      <textarea
-        name="description"
-        required
-        rows={3}
-        placeholder="What does it do and what did your team build?"
-        className="w-full rounded-lg border border-[#D9B98C] bg-white p-3 text-sm text-[#34312D]"
-      />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <input
-          name="repoUrl"
-          type="url"
-          placeholder="GitHub Repo URL (optional)"
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        />
-        <input
-          name="liveUrl"
-          type="url"
-          placeholder="Live Demo URL (optional)"
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        />
+        <div>
+          <label htmlFor="project-repo" className="scrapbook-label">
+            GitHub Repo URL (optional)
+          </label>
+          <input
+            id="project-repo"
+            name="repoUrl"
+            type="url"
+            placeholder="https://github.com/..."
+            className="scrapbook-input"
+          />
+        </div>
+        <div>
+          <label htmlFor="project-live" className="scrapbook-label">
+            Live Demo URL (optional)
+          </label>
+          <input
+            id="project-live"
+            name="liveUrl"
+            type="url"
+            placeholder="https://..."
+            className="scrapbook-input"
+          />
+        </div>
       </div>
-      <button
-        type="submit"
-        disabled={isPending}
-        className="rounded-full bg-[#34312D] px-6 py-2 text-sm font-medium text-[#F6EEDC] disabled:opacity-50"
-      >
+      <button type="submit" disabled={isPending} className="scrapbook-btn-dark">
         {isPending ? "Submitting..." : "Submit project"}
       </button>
       {feedback && (
-        <p className={`rounded-lg px-3 py-2 text-sm ${feedback.ok ? "bg-[#526B50]/15 text-[#354B34]" : "bg-[#A65E3F]/15 text-[#8B4326]"}`}>
+        <p
+          role="status"
+          className={`rounded-[4px] px-3.5 py-2.5 text-sm font-medium ${
+            feedback.ok ? "bg-[#526b50]/15 text-[#354b34]" : "bg-[#a65e3f]/12 text-[#75351f]"
+          }`}
+        >
           {feedback.text}
         </p>
       )}

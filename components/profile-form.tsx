@@ -74,7 +74,6 @@ export function ProfileForm({ existing }: { existing: ExistingProfile | null }) 
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    // Synchronous ref lock guarantees button idempotency even under rapid double-clicks.
     if (inFlightRef.current || isPending || uploadingAvatar) {
       return;
     }
@@ -102,39 +101,36 @@ export function ProfileForm({ existing }: { existing: ExistingProfile | null }) 
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-2xl border border-[#D9B98C] bg-[#FAF4E8] p-6 shadow-sm space-y-4"
-    >
+    <form onSubmit={handleSubmit} className="scrapbook-card space-y-5 p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-serif text-xl text-[#34312D]">
+        <h2 className="font-serif text-xl font-semibold text-[#34312d]">
           {existing ? "Edit your batch profile" : "Create your batch profile"}
         </h2>
         {existing && (
-          <span className="rounded-full bg-[#EFE4CC] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#6E655A]">
+          <span className="rounded-[4px] bg-[#eee1c9] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#554b3f]">
             Status: {existing.status}
           </span>
         )}
       </div>
 
       {existing?.status === "pending" && (
-        <p className="rounded-lg border border-[#D9B98C] bg-[#EFE4CC]/70 px-3.5 py-2 text-xs text-[#5C5349]">
+        <p className="rounded-[4px] border border-[rgba(76,59,43,0.16)] bg-[#eee1c9]/70 px-4 py-2.5 text-sm text-[#534a3f]">
           Your profile is currently awaiting Steward approval. You can still edit your details or add a profile photo below.
         </p>
       )}
       {existing?.status === "approved" && (
-        <p className="rounded-lg border border-[#D9B98C] bg-[#EFE4CC]/70 px-3.5 py-2 text-xs text-[#5C5349]">
+        <p className="rounded-[4px] border border-[rgba(76,59,43,0.16)] bg-[#eee1c9]/70 px-4 py-2.5 text-sm text-[#534a3f]">
           Note: Saving changes will temporarily hide your published profile from the directory until a Steward re-approves it.
         </p>
       )}
       {existing?.status === "rejected" && (
-        <p className="rounded-lg border border-[#A65E3F]/40 bg-[#A65E3F]/10 px-3.5 py-2 text-xs text-[#8B4326]">
+        <p className="rounded-[4px] border border-[#87452f]/35 bg-[#a65e3f]/12 px-4 py-2.5 text-sm text-[#75351f]">
           Your previous profile submission was not approved. Update your details below and resubmit for review.
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#D9B98C]/70 bg-white/70 p-4">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#D9B98C] bg-[#EFE4CC] font-serif text-lg font-semibold text-[#34312D]">
+      <div className="flex flex-wrap items-center gap-4 border-y border-[rgba(76,59,43,0.14)] py-4">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[rgba(76,59,43,0.2)] bg-[#eee1c9] font-serif text-lg font-semibold text-[#34312d]">
           {avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={avatarUrl} alt="Profile preview" className="h-full w-full object-cover" />
@@ -142,11 +138,8 @@ export function ProfileForm({ existing }: { existing: ExistingProfile | null }) 
             <span>{(existing?.displayName ?? "B").slice(0, 2).toUpperCase()}</span>
           )}
         </div>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <label
-            htmlFor="profile-avatar-file"
-            className="block text-xs font-semibold uppercase tracking-wider text-[#6E655A]"
-          >
+        <div className="min-w-0 flex-1 space-y-2">
+          <label htmlFor="profile-avatar-file" className="scrapbook-label mb-0">
             Profile Photo (optional · JPEG, PNG, WebP · max 8 MB)
           </label>
           <div className="flex flex-wrap items-center gap-3">
@@ -156,30 +149,31 @@ export function ProfileForm({ existing }: { existing: ExistingProfile | null }) 
               accept="image/jpeg,image/png,image/webp"
               disabled={uploadingAvatar || isPending}
               onChange={handleAvatarChange}
-              className="text-xs text-[#34312D] file:mr-3 file:rounded-full file:border-0 file:bg-[#34312D] file:px-3.5 file:py-1.5 file:text-xs file:font-medium file:text-[#F6EEDC] disabled:opacity-50"
+              className="max-w-full text-sm text-[#34312d] file:mr-3 file:min-h-[40px] file:cursor-pointer file:rounded-[4px] file:border-0 file:bg-[#34312d] file:px-3.5 file:py-2 file:text-xs file:font-semibold file:text-[#fff8ed] disabled:opacity-50"
             />
             {avatarUrl && (
               <button
                 type="button"
                 disabled={uploadingAvatar || isPending}
                 onClick={handleRemoveAvatar}
-                className="text-xs font-semibold text-[#A65E3F] underline disabled:opacity-50"
+                className="scrapbook-btn-danger"
               >
                 Remove photo
               </button>
             )}
           </div>
-          {uploadingAvatar && <p className="text-xs text-[#6E655A]">Uploading profile photo...</p>}
-          {avatarError && <p className="text-xs text-[#8B4326]">{avatarError}</p>}
+          {uploadingAvatar && <p className="text-xs text-[#5d5347]">Uploading profile photo...</p>}
+          {avatarError && (
+            <p role="alert" className="text-xs font-medium text-[#75351f]">
+              {avatarError}
+            </p>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
-          <label
-            htmlFor="profile-display-name"
-            className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#6E655A]"
-          >
+          <label htmlFor="profile-display-name" className="scrapbook-label">
             Display Name *
           </label>
           <input
@@ -187,28 +181,22 @@ export function ProfileForm({ existing }: { existing: ExistingProfile | null }) 
             name="displayName"
             required
             defaultValue={existing?.displayName ?? ""}
-            className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
+            className="scrapbook-input"
           />
         </div>
         <div>
-          <label
-            htmlFor="profile-nickname"
-            className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#6E655A]"
-          >
+          <label htmlFor="profile-nickname" className="scrapbook-label">
             Nickname (optional)
           </label>
           <input
             id="profile-nickname"
             name="nickname"
             defaultValue={existing?.nickname ?? ""}
-            className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
+            className="scrapbook-input"
           />
         </div>
         <div>
-          <label
-            htmlFor="profile-tagline"
-            className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#6E655A]"
-          >
+          <label htmlFor="profile-tagline" className="scrapbook-label">
             Batch Tagline *
           </label>
           <input
@@ -217,21 +205,18 @@ export function ProfileForm({ existing }: { existing: ExistingProfile | null }) 
             required
             placeholder="e.g. Chief last-minute expert"
             defaultValue={existing?.roleTagline ?? ""}
-            className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
+            className="scrapbook-input"
           />
         </div>
         <div>
-          <label
-            htmlFor="profile-accent-color"
-            className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#6E655A]"
-          >
+          <label htmlFor="profile-accent-color" className="scrapbook-label">
             Card Color
           </label>
           <select
             id="profile-accent-color"
             name="accentColor"
             defaultValue={existing?.accentColor ?? "sage"}
-            className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
+            className="scrapbook-input"
           >
             <option value="sage">Olive Sage</option>
             <option value="clay">Terracotta Clay</option>
@@ -242,10 +227,7 @@ export function ProfileForm({ existing }: { existing: ExistingProfile | null }) 
       </div>
 
       <div>
-        <label
-          htmlFor="profile-bio"
-          className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#6E655A]"
-        >
+        <label htmlFor="profile-bio" className="scrapbook-label">
           Short Bio
         </label>
         <textarea
@@ -254,45 +236,68 @@ export function ProfileForm({ existing }: { existing: ExistingProfile | null }) 
           rows={3}
           defaultValue={existing?.bio ?? ""}
           placeholder="Favorite TKM memory, hostel story, or a note for the batch..."
-          className="w-full rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
+          className="scrapbook-input"
         />
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <input
-          name="github"
-          type="url"
-          placeholder="GitHub URL"
-          defaultValue={existing?.socialsJson?.github ?? ""}
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        />
-        <input
-          name="linkedin"
-          type="url"
-          placeholder="LinkedIn URL"
-          defaultValue={existing?.socialsJson?.linkedin ?? ""}
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        />
-        <input
-          name="instagram"
-          type="url"
-          placeholder="Instagram URL"
-          defaultValue={existing?.socialsJson?.instagram ?? ""}
-          className="rounded-lg border border-[#D9B98C] bg-white px-3 py-2 text-sm text-[#34312D]"
-        />
+        <div>
+          <label htmlFor="profile-github" className="scrapbook-label">
+            GitHub URL
+          </label>
+          <input
+            id="profile-github"
+            name="github"
+            type="url"
+            placeholder="https://github.com/..."
+            defaultValue={existing?.socialsJson?.github ?? ""}
+            className="scrapbook-input"
+          />
+        </div>
+        <div>
+          <label htmlFor="profile-linkedin" className="scrapbook-label">
+            LinkedIn URL
+          </label>
+          <input
+            id="profile-linkedin"
+            name="linkedin"
+            type="url"
+            placeholder="https://linkedin.com/in/..."
+            defaultValue={existing?.socialsJson?.linkedin ?? ""}
+            className="scrapbook-input"
+          />
+        </div>
+        <div>
+          <label htmlFor="profile-instagram" className="scrapbook-label">
+            Instagram URL
+          </label>
+          <input
+            id="profile-instagram"
+            name="instagram"
+            type="url"
+            placeholder="https://instagram.com/..."
+            defaultValue={existing?.socialsJson?.instagram ?? ""}
+            className="scrapbook-input"
+          />
+        </div>
       </div>
 
-      <label className="flex items-start gap-2 text-sm text-[#34312D]">
-        <input type="checkbox" name="consentApproved" required defaultChecked={Boolean(existing)} className="mt-1" />
+      <label className="flex min-h-[40px] cursor-pointer items-start gap-2.5 text-sm text-[#34312d]">
+        <input
+          type="checkbox"
+          name="consentApproved"
+          required
+          defaultChecked={Boolean(existing)}
+          className="mt-0.5 h-4 w-4 accent-[#87452f]"
+        />
         <span>I consent to publishing my name, tagline, and details in the 2025 CSE Kahanni memory book.</span>
       </label>
 
       {feedback && (
         <p
-          className={`rounded-lg px-3 py-2 text-sm ${
-            feedback.ok
-              ? "bg-[#526B50]/15 text-[#354B34]"
-              : "bg-[#A65E3F]/15 text-[#8B4326]"
+          role="status"
+          className={`rounded-[4px] px-3.5 py-2.5 text-sm font-medium ${
+            feedback.ok ? "bg-[#526b50]/15 text-[#354b34]" : "bg-[#a65e3f]/12 text-[#75351f]"
           }`}
         >
           {feedback.text}
@@ -303,7 +308,7 @@ export function ProfileForm({ existing }: { existing: ExistingProfile | null }) 
         type="submit"
         disabled={isPending || uploadingAvatar}
         aria-busy={isPending || uploadingAvatar}
-        className="rounded-full bg-[#34312D] px-6 py-2.5 text-sm font-medium text-[#F6EEDC] transition hover:opacity-90 disabled:opacity-50"
+        className="scrapbook-btn-dark"
       >
         {uploadingAvatar
           ? "Uploading photo..."

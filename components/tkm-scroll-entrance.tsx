@@ -78,7 +78,13 @@ function TkmScrollEntranceStage({
 }: {
   onComplete: (sectionHeight: number) => void;
 }) {
-  const reduceMotion = useReducedMotion();
+  const rawReduceMotion = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+  const reduceMotion = mounted && Boolean(rawReduceMotion);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const containerRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const completedRef = useRef<boolean>(false);
@@ -549,36 +555,43 @@ function TkmScrollEntranceStage({
         <div className="relative flex min-h-[100dvh] w-full flex-col items-center justify-center px-5 py-16 md:p-0">
           {/* Mobile static scrapbook card / Desktop full-bleed canvas */}
           <div className="mb-5 text-center md:hidden">
-            <span className="inline-block font-[family-name:var(--body)] text-[11px] font-bold uppercase tracking-[0.16em] text-[#87452f]">
+            <span className="inline-block font-[family-name:var(--body)] text-[12px] font-bold uppercase tracking-[0.14em] text-[#87452f]">
               AUGUST 2025 · TKMCE, KOLLAM
             </span>
-            <h1 className="mt-2 font-[family-name:var(--display)] text-[32px] font-medium leading-[1.1] tracking-[-0.02em] text-[#2f231b]">
+            <p className="mt-2 font-[family-name:var(--display)] text-[32px] font-medium leading-[1.1] tracking-[-0.02em] text-[#2f231b]">
               Our batch’s first day of college.
-            </h1>
+            </p>
           </div>
 
           <div className="relative w-full max-w-[440px] rounded-md border border-[#d8cfbd] bg-[#fffdf7] p-2.5 pb-9 shadow-[0_14px_34px_rgba(72,54,31,0.16)] md:absolute md:inset-0 md:max-w-none md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none">
             <div className="relative aspect-video w-full overflow-hidden bg-[#eee1c9] md:aspect-auto md:h-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/frames/frame_001.webp"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-contain md:object-cover"
+              />
               <canvas
                 ref={canvasRef}
-                className="block h-full w-full"
+                className="relative block h-full w-full"
                 aria-hidden="true"
               />
             </div>
-            <p className="mt-2.5 text-right font-[family-name:var(--hand)] text-[19px] leading-none text-[#53483b] md:hidden">
+            <p className="mt-2.5 text-right font-[family-name:var(--hand)] text-[20px] leading-none text-[#53483b] md:hidden">
               <span className="font-[family-name:var(--brand-script)] text-[22px] font-bold">Kahanni</span> — where our story began
             </p>
           </div>
 
           {/* Desktop static copy overlay */}
           <div className="pointer-events-none relative z-20 hidden max-w-[680px] px-6 text-center md:block">
-            <div className="rounded-xl border border-[#fffaf0]/30 bg-[#2a1c14]/45 px-9 py-7 backdrop-blur-sm">
-              <span className="inline-block font-[family-name:var(--body)] text-[11.5px] font-bold uppercase tracking-[0.18em] text-[#f6eedc]/90">
+            <div className="rounded-xl border border-[#fffaf0]/30 bg-[#2a1c14]/55 px-9 py-7 backdrop-blur-sm">
+              <span className="inline-block font-[family-name:var(--body)] text-[12px] font-bold uppercase tracking-[0.16em] text-[#f6eedc]">
                 AUGUST 2025 · TKMCE, KOLLAM
               </span>
-              <h1 className="mt-3 font-[family-name:var(--display)] text-[52px] font-medium leading-[1.08] tracking-[-0.02em] text-[#fffaf0]">
+              <p className="mt-3 font-[family-name:var(--display)] text-[48px] font-medium leading-[1.1] tracking-[-0.02em] text-[#fffaf0]">
                 Our batch’s first day of college.
-              </h1>
+              </p>
               <p className="mt-3 inline-flex items-center justify-center gap-2.5 text-[#f6eedc]">
                 <KahanniLogo size={30} tone="light" />
                 <span className="font-[family-name:var(--brand-script)] text-[38px] font-bold leading-none">
@@ -640,22 +653,22 @@ function TkmScrollEntranceStage({
                 : "Play campus morning sound"
             }
             aria-pressed={isPlaying}
-            className={`inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] shadow-[0_4px_16px_rgba(44,28,16,0.14)] backdrop-blur-md transition-colors md:px-4 md:py-2 md:text-[11.5px] ${
+            className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-[12px] font-bold uppercase tracking-[0.1em] shadow-[0_4px_16px_rgba(44,28,16,0.14)] backdrop-blur-md transition-colors ${
               isPlaying
-                ? "border-[#34312d]/20 bg-[#f6eedc]/88 text-[#34312d] hover:bg-[#fffaf0]"
+                ? "border-[#34312d]/20 bg-[#f6eedc]/90 text-[#34312d] hover:bg-[#fffaf0]"
                 : isMuted
-                  ? "border-[#34312d]/20 bg-[#f6eedc]/82 text-[#655b4e] hover:bg-[#fffaf0]"
+                  ? "border-[#34312d]/20 bg-[#f6eedc]/85 text-[#554b3f] hover:bg-[#fffaf0]"
                   : "border-[#a65e3f]/40 bg-[#a65e3f] text-[#fff8ef] hover:bg-[#87452f]"
             }`}
           >
             {isPlaying ? (
               <>
-                <Volume2 size={14} aria-hidden="true" className="text-[#a65e3f]" />
+                <Volume2 size={14} aria-hidden="true" className="text-[#87452f]" />
                 <span>Sound on</span>
               </>
             ) : isMuted ? (
               <>
-                <VolumeX size={14} aria-hidden="true" className="text-[#655b4e]" />
+                <VolumeX size={14} aria-hidden="true" className="text-[#554b3f]" />
                 <span>Muted</span>
               </>
             ) : (
@@ -678,16 +691,16 @@ function TkmScrollEntranceStage({
               style={{ opacity: beat1Opacity, y: beat1Y }}
               className="col-start-1 row-start-1 flex flex-col items-center"
             >
-              <span className="inline-flex items-center gap-2 font-[family-name:var(--body)] text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#87452f]">
-                <span className="h-[1.5px] w-5 bg-[#a65e3f]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2 font-[family-name:var(--body)] text-[12px] font-bold uppercase tracking-[0.12em] text-[#87452f]">
+                <span className="h-[1.5px] w-4 bg-[#a65e3f]" aria-hidden="true" />
                 AUGUST 2025 · TKMCE, KOLLAM
-                <span className="h-[1.5px] w-5 bg-[#a65e3f]" aria-hidden="true" />
+                <span className="h-[1.5px] w-4 bg-[#a65e3f]" aria-hidden="true" />
               </span>
-              <h1 className="mt-2.5 font-[family-name:var(--display)] text-[31px] font-medium leading-[1.1] tracking-[-0.02em] text-[#2f231b]">
+              <p className="mt-2.5 font-[family-name:var(--display)] text-[32px] font-medium leading-[1.1] tracking-[-0.02em] text-[#2f231b]">
                 Our batch’s first day
                 <br />
-                <em className="font-normal italic text-[#a65e3f]">of college.</em>
-              </h1>
+                <em className="font-normal italic text-[#87452f]">of college.</em>
+              </p>
             </motion.div>
 
             {/* Mobile Beat 2 (45% - 75%) */}
@@ -695,14 +708,14 @@ function TkmScrollEntranceStage({
               style={{ opacity: beat2Opacity, y: beat2Y }}
               className="col-start-1 row-start-1 flex flex-col items-center"
             >
-              <span className="font-[family-name:var(--body)] text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#87452f]">
+              <span className="font-[family-name:var(--body)] text-[12px] font-bold uppercase tracking-[0.12em] text-[#87452f]">
                 2025 B.TECH CSE · TKMCE
               </span>
-              <p className="mt-2 inline-flex items-center gap-2 font-[family-name:var(--brand-script)] text-[38px] font-bold leading-none text-[#2f231b]">
+              <p className="mt-2 inline-flex items-center gap-2 font-[family-name:var(--brand-script)] text-[36px] font-bold leading-none text-[#2f231b]">
                 <KahanniLogo size={28} />
                 <span>Kahanni</span>
               </p>
-              <span className="mt-0.5 font-[family-name:var(--hand)] text-[24px] leading-tight text-[#87452f]">
+              <span className="mt-1 font-[family-name:var(--hand)] text-[24px] leading-tight text-[#87452f]">
                 — where our story began.
               </span>
             </motion.div>
@@ -719,10 +732,18 @@ function TkmScrollEntranceStage({
             />
 
             <div className="relative aspect-video w-full overflow-hidden rounded-[3px] bg-[#eee1c9] md:aspect-auto md:h-full md:rounded-none md:bg-[#2a1c14]">
+              {/* Instant first-frame poster prevents dark blank screen before canvas hydrates/draws */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/frames/frame_001.webp"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-contain md:object-cover"
+              />
               <canvas
                 ref={canvasRef}
                 aria-hidden="true"
-                className={`block h-full w-full transition-opacity duration-300 ${
+                className={`relative block h-full w-full transition-opacity duration-300 ${
                   firstFrameReady ? "opacity-100" : "opacity-0"
                 }`}
               />
@@ -730,7 +751,7 @@ function TkmScrollEntranceStage({
 
             {/* Mobile Polaroid Footnote Caption */}
             <div className="mt-2.5 flex items-center justify-end px-1 md:hidden">
-              <span className="font-[family-name:var(--hand)] text-[19px] leading-none text-[#53483b]">
+              <span className="font-[family-name:var(--hand)] text-[20px] leading-none text-[#53483b]">
                 walk right in ♡
               </span>
             </div>
@@ -746,10 +767,10 @@ function TkmScrollEntranceStage({
             </div>
             <motion.div
               style={{ opacity: scrollCueOpacity }}
-              className="inline-flex items-center gap-1.5 font-[family-name:var(--body)] text-[11px] font-bold uppercase tracking-[0.16em] text-[#655b4e]"
+              className="inline-flex items-center gap-1.5 font-[family-name:var(--body)] text-[12px] font-bold uppercase tracking-[0.12em] text-[#554b3f]"
             >
               <span>Scroll to walk in</span>
-              <ArrowDown size={13} aria-hidden="true" className="text-[#a65e3f]" />
+              <ArrowDown size={14} aria-hidden="true" className="text-[#87452f]" />
             </motion.div>
           </div>
 
@@ -768,22 +789,22 @@ function TkmScrollEntranceStage({
             style={{ opacity: beat1Opacity, y: beat1Y }}
             className="pointer-events-none absolute inset-x-0 bottom-7 z-30 hidden flex-col items-center px-8 text-center md:flex"
           >
-            <div className="flex flex-col items-center rounded-2xl bg-[#1f130c]/40 px-8 py-4 backdrop-blur-[3px]">
-              <span className="inline-flex items-center gap-3 font-[family-name:var(--body)] text-[11px] font-bold uppercase tracking-[0.2em] text-[#f6eedc]/95">
+            <div className="flex flex-col items-center rounded-xl bg-[#1f130c]/50 px-8 py-4 backdrop-blur-[3px]">
+              <span className="inline-flex items-center gap-3 font-[family-name:var(--body)] text-[12px] font-bold uppercase tracking-[0.16em] text-[#f6eedc]">
                 <span className="h-[1.5px] w-7 bg-[#d9b98c]" aria-hidden="true" />
                 AUGUST 2025 · TKMCE, KOLLAM
                 <span className="h-[1.5px] w-7 bg-[#d9b98c]" aria-hidden="true" />
               </span>
-              <h1 className="mt-2 max-w-[780px] font-[family-name:var(--display)] text-[clamp(36px,4.4vw,56px)] font-medium leading-[1.06] tracking-[-0.02em] text-[#fffaf0] drop-shadow-[0_2px_16px_rgba(24,14,8,0.5)]">
+              <p className="mt-2 max-w-[780px] font-[family-name:var(--display)] text-[clamp(36px,4.4vw,56px)] font-medium leading-[1.08] tracking-[-0.02em] text-[#fffaf0] drop-shadow-[0_2px_16px_rgba(24,14,8,0.5)]">
                 Our batch’s first day of college.
-              </h1>
+              </p>
             </div>
             <motion.div
               style={{ opacity: scrollCueOpacity }}
-              className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#fffaf0]/25 bg-[#24160e]/45 px-4 py-1.5 font-[family-name:var(--body)] text-[11px] font-semibold uppercase tracking-[0.16em] text-[#f6eedc] backdrop-blur-sm"
+              className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#fffaf0]/30 bg-[#24160e]/55 px-4 py-2 font-[family-name:var(--body)] text-[12px] font-semibold uppercase tracking-[0.14em] text-[#f6eedc] backdrop-blur-sm"
             >
               <span>Scroll to walk in</span>
-              <ArrowDown size={13} aria-hidden="true" />
+              <ArrowDown size={14} aria-hidden="true" />
             </motion.div>
           </motion.div>
 

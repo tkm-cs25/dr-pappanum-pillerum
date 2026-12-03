@@ -15,9 +15,10 @@ export default async function JourneyPage() {
       eyebrow="OUR JOURNEY"
       title="One chapter at a time."
       description="A shared timeline of the first day, the first win, the big events and the small moments that became batch lore."
+      user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="text-sm font-medium text-[#A65E3F] underline">
+          <Link href="/login" className="button button-primary">
             Sign in to add a milestone
           </Link>
         ) : null

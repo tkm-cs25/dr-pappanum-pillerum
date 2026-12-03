@@ -10,9 +10,10 @@ export default async function AdminPage() {
   if (!session || session.user.role !== "steward") {
     return (
       <ScrapbookShell
-        eyebrow="BATCH STEWARDS ONLY"
+        eyebrow="STEWARD DESK"
         title="The scrapbook control room."
         description="This workspace is restricted to verified 2025 CSE Stewards for moderating profiles, photos, confessions, guestbook notes, and allowlist entries."
+        user={session ? { name: session.user.name, role: session.user.role } : null}
       >
         <div className="collection-paper">
           <strong>Steward access required.</strong>
@@ -22,9 +23,11 @@ export default async function AdminPage() {
               : "Please sign in with a Steward account."}
           </small>
           {!session && (
-            <Link href="/login" className="mt-2 inline-block text-sm font-semibold text-[#A65E3F] underline">
-              Go to Sign In
-            </Link>
+            <div className="collection-actions">
+              <Link href="/login" className="button button-primary">
+                Go to Sign In
+              </Link>
+            </div>
           )}
         </div>
       </ScrapbookShell>
@@ -35,11 +38,12 @@ export default async function AdminPage() {
 
   return (
     <ScrapbookShell
-      eyebrow={`STEWARD CONTROL ROOM · ${session.user.name.toUpperCase()}`}
+      eyebrow={`STEWARD DESK · ${session.user.name.toUpperCase()}`}
       title="Keep the scrapbook kind and real."
       description="Approve or reject batch submissions, manage Stewards, and add batchmates."
+      user={{ name: session.user.name, role: session.user.role }}
       headerRight={
-        <Link href="/account" className="text-sm font-medium text-[#A65E3F] underline">
+        <Link href="/account" className="text-link">
           Change password
         </Link>
       }

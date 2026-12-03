@@ -30,9 +30,10 @@ export default async function MemoriesPage({
       eyebrow="MEMORY LANE"
       title="The moments we keep."
       description="Albums for campus days, celebrations, trips, tiny victories and all the in-between moments."
+      user={session ? { name: session.user.name, role: session.user.role } : null}
       headerRight={
         !session ? (
-          <Link href="/login" className="text-sm font-medium text-[#A65E3F] underline">
+          <Link href="/login" className="button button-primary">
             Sign in to upload
           </Link>
         ) : null
@@ -49,21 +50,17 @@ export default async function MemoriesPage({
           {(page > 1 || hasNext) && (
             <div className="flex items-center justify-between pt-2 text-sm">
               {page > 1 ? (
-                <Link
-                  href={`/memories?page=${page - 1}`}
-                  className="rounded-full border border-[#D9B98C] px-4 py-1.5 font-medium text-[#34312D] hover:bg-[#EFE4CC]"
-                >
+                <Link href={`/memories?page=${page - 1}`} className="scrapbook-btn-secondary">
                   ← Previous page
                 </Link>
               ) : (
                 <span />
               )}
-              <span className="text-xs text-[#6E655A]">Page {page}</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#5d5347]">
+                Page {page}
+              </span>
               {hasNext ? (
-                <Link
-                  href={`/memories?page=${page + 1}`}
-                  className="rounded-full border border-[#D9B98C] px-4 py-1.5 font-medium text-[#34312D] hover:bg-[#EFE4CC]"
-                >
+                <Link href={`/memories?page=${page + 1}`} className="scrapbook-btn-secondary">
                   Next page →
                 </Link>
               ) : (

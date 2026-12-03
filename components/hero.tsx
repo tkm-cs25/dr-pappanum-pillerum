@@ -33,7 +33,6 @@ export function Hero() {
 
   return (
     <section className="hero-section" id="top">
-      <div className="hero-paper-grain" />
       <div className="hero-inner">
         <div className="hero-copy">
           <div className="hero-kicker">

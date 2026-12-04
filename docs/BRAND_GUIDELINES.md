@@ -1,7 +1,7 @@
 # KAHANNI — Brand Identity & Design System Guidelines
 
 **Version:** 1.0  
-**Batch:** 2025 B.Tech CSE · TKM College of Engineering, Kollam  
+**Batch:** CSE ’29 (2025–2029 B.Tech CSE) · TKM College of Engineering, Kollam  
 **Document Owner:** KAHANNI Design & Engineering  
 **Status:** Active
 
@@ -10,15 +10,15 @@
 ## 1. Brand Overview
 
 ### 1.1 Name & Meaning
-**KAHANNI** (*"story"* / *"tale"*) is the official batch identity for the 2025 B.Tech Computer Science & Engineering cohort of TKM College of Engineering. The name anchors the digital memory book as a living chronicle—capturing people, milestones, photographs, inside jokes, and letters to future selves.
+**KAHANNI** (*"story"* / *"tale"*) is the official batch identity for the CSE ’29 (2025–2029 B.Tech Computer Science & Engineering) cohort of TKM College of Engineering. The name anchors the digital memory book as a living chronicle—capturing people, milestones, photographs, inside jokes, and letters to future selves.
 
 ### 1.2 Brand Positioning & Voice
 - **Essence:** Warm, nostalgic, human, and enduring—like a well-loved physical scrapbook preserved digitally.
 - **Tone of Voice:** Affectionate, grounded, slightly poetic, and never corporate or clinical.
 - **Primary Tagline:** *One batch. A thousand stories.*
 - **Secondary Signatures:**
-  - *THE 2025 CSE MEMORY BOOK* (Header subtitle)
-  - *2025 · B.TECH CSE · TKMCE* (Footer & legal line)
+  - *CSE ’29 MEMORY BOOK* (Header subtitle)
+  - *CSE ’29 · B.TECH · TKMCE* (Footer & legal line)
   - *— where our story began.* (Cinematic walk-in entrance reveal)
 
 ---
@@ -49,7 +49,7 @@ The **KAHANNI** emblem fuses two core symbols into a single negative-space mark:
 - **Header Navigation Badge:** `28px` mark centered inside a `42px × 42px` circular frame (`.brand-mark`).
 - **Hero Signature:** `30px` inline alongside the `KAHANNI` wordmark.
 - **Footer Lockup:** `34px` (`tone="light"`) paired with stacked wordmark and batch metadata.
-- **Subpage Header Lockup:** `26px` inline with `KAHANNI · 2025 CSE`.
+- **Subpage Header Lockup:** `26px` inline with `KAHANNI · CSE ’29`.
 - **Minimum Size:** Never render the standalone SVG below `16px` (favicon) or `20px` (UI chrome).
 - **Clearspace:** Maintain at least `25%` of the mark's width as unobstructed breathing room around the emblem.
 
@@ -129,5 +129,5 @@ Fonts are loaded via `next/font/google` in `app/layout.tsx` and exposed as CSS v
 | `components/tkm-scroll-entrance.tsx` | Full-bleed scroll walk-in with Beat 2 `KAHANNI` reveal |
 | `components/hero.tsx` | Homepage hero with `KAHANNI` signature and polaroid collage |
 | `components/footer.tsx` | Dark-surface footer with `tone="light"` logo lockup |
-| `components/collection-page.tsx` | Shared subpage shell header (`KAHANNI · 2025 CSE`) |
-| `app/people/[slug]/page.tsx` | Individual student profile header (`KAHANNI · 2025 CSE`) |
+| `components/collection-page.tsx` | Shared subpage shell header (`KAHANNI · CSE ’29`) |
+| `app/people/[slug]/page.tsx` | Individual student profile header (`KAHANNI · CSE ’29`) |

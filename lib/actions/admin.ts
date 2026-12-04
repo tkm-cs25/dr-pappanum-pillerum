@@ -48,7 +48,7 @@ export async function addAllowlistAction(
       data: { temporaryPassword },
       message: accountProvisioned && temporaryPassword
         ? `Added ${entry.fullName} (${entry.email}). One-time password: ${temporaryPassword} — share privately and ask them to change it in Account.`
-        : `Added ${entry.fullName} to the 2025 CSE batch allowlist.`,
+        : `Added ${entry.fullName} to the CSE ’29 batch allowlist.`,
     };
   } catch (err) {
     return toActionError(err);

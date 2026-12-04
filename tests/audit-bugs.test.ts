@@ -160,7 +160,7 @@ describe("Audit report bug reproductions (Phase 0 red-capable suite)", () => {
       Array.from({ length: 8 }, (_, i) =>
         submitConfession(
           uid,
-          { body: `Concurrent burst confession #${i + 1} for TKMCE 2025.`, noteColor: "yellow" },
+          { body: `Concurrent burst confession #${i + 1} for TKMCE CSE ’29.`, noteColor: "yellow" },
           raceNow
         )
       )

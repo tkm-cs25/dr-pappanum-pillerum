@@ -29,7 +29,7 @@ export class ForbiddenError extends DomainError {
 }
 
 export class AllowlistDeniedError extends DomainError {
-  constructor(message = "This email is not on the 2025 CSE batch allowlist.") {
+  constructor(message = "This email is not on the CSE ’29 batch allowlist.") {
     super(message, "ALLOWLIST_DENIED", 403);
   }
 }

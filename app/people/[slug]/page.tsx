@@ -22,7 +22,7 @@ export default async function PersonProfile({ params }: { params: Promise<{ slug
 
   return (
     <ScrapbookShell
-      eyebrow={`2025 CSE PROFILE${profile.nickname ? ` · "${profile.nickname}"` : ""}`}
+      eyebrow={`CSE ’29 PROFILE${profile.nickname ? ` · "${profile.nickname}"` : ""}`}
       title={profile.displayName}
       description={profile.roleTagline}
       backHref="/people"

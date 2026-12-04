@@ -11,7 +11,7 @@ const notoMalayalam = Noto_Serif_Malayalam({ subsets: ["malayalam"], variable: "
 
 export const metadata: Metadata = {
   title: "Kahanni — The Digital Memory Book",
-  description: "Kahanni — One batch. A thousand stories. A living scrapbook for the 2025 CSE batch of TKM College of Engineering.",
+  description: "Kahanni — One batch. A thousand stories. A living scrapbook for the CSE ’29 (2025–2029) batch of TKM College of Engineering.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

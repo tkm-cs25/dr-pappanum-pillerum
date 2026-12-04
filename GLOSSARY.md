@@ -1,6 +1,6 @@
 # Kahanni
 
-Kahanni is the digital memory book and yearbook for the 2025 B.Tech CSE batch of TKM College of Engineering, Kollam.
+Kahanni is the digital memory book and yearbook for the CSE ’29 (2025–2029 B.Tech CSE) batch of TKM College of Engineering, Kollam.
 
 ## Sections vs. Entities
 
@@ -21,11 +21,11 @@ Several pages in Kahanni have a **section name** that frames the experience, whi
 ## Language
 
 **Kahanni**:
-The 2025 B.Tech CSE batch digital memory book (always written in Title Case with a double `n`).
+The CSE ’29 (2025–2029 B.Tech CSE) batch digital memory book (always written in Title Case with a double `n`).
 _Avoid_: KAHAANI, KAHANNI, dr-pappanum-pillerum
 
 **Batchmate**:
-An authenticated member of the 2025 CSE batch who can sign in, submit content, and vote.
+An authenticated member of the CSE ’29 batch who can sign in, submit content, and vote.
 _Avoid_: user, member, student
 
 **Steward**:

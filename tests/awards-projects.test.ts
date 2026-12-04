@@ -180,9 +180,9 @@ describe("Hall of Fame voting & SQL aggregation vertical slice", () => {
     const created = await submitProject(voter1, {
       title: `Kahanni Rover ${stamp}`,
       tagline: "Autonomous campus delivery bot",
-      description: "Built by the 2025 CSE batch for the final-year hardware showcase.",
+      description: "Built by the CSE ’29 batch for the final-year hardware showcase.",
       category: "Hardware",
-      repoUrl: "https://github.com/tkmce-cse-2025/kahanni-rover",
+      repoUrl: "https://github.com/tkmce-cse-2029/kahanni-rover",
       liveUrl: "https://rover.example.com",
     });
 

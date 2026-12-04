@@ -64,7 +64,7 @@ export default async function Home() {
           </div>
         ) : (
           <p className="demo-note">
-            <span className="demo-dot" /> Approved 2025 CSE batchmate profiles will appear here as batchmates join the
+            <span className="demo-dot" /> Approved CSE ’29 batchmate profiles will appear here as batchmates join the
             scrapbook.
           </p>
         )}

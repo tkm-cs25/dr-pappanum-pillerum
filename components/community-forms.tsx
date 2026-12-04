@@ -200,7 +200,7 @@ export function TimeCapsuleForm({ minRevealDate }: { minRevealDate?: string }) {
             id="capsule-recipient"
             name="recipientLabel"
             required
-            placeholder="To: Future 2025 CSE / My 2029 self"
+            placeholder="To: Future CSE ’29 / My 2029 self"
             className="scrapbook-input"
           />
         </div>

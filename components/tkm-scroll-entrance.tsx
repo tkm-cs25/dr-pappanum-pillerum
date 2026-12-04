@@ -734,7 +734,7 @@ function TkmScrollEntranceStage({
               className="col-start-1 row-start-1 flex flex-col items-center"
             >
               <span className="font-[family-name:var(--body)] text-[12px] font-bold uppercase tracking-[0.12em] text-[#87452f]">
-                2025 B.TECH CSE · TKMCE
+                CSE ’29 · B.TECH · TKMCE
               </span>
               <p className="mt-2 inline-flex items-center gap-2 font-[family-name:var(--brand-script)] text-[36px] font-bold leading-none text-[#2f231b]">
                 <KahanniLogo size={28} />

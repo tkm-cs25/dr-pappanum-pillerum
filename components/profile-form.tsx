@@ -308,7 +308,7 @@ export function ProfileForm({
           defaultChecked={Boolean(existing)}
           className="mt-0.5 h-4 w-4 accent-[#87452f]"
         />
-        <span>I consent to publishing my name, tagline, and details in the 2025 CSE Kahanni memory book.</span>
+        <span>I consent to publishing my name, tagline, and details in the CSE ’29 Kahanni memory book.</span>
       </label>
 
       {feedback && (

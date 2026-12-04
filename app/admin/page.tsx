@@ -12,7 +12,7 @@ export default async function AdminPage() {
       <ScrapbookShell
         eyebrow="STEWARD DESK"
         title="The scrapbook control room."
-        description="This workspace is restricted to verified 2025 CSE Stewards for moderating profiles, photos, confessions, guestbook notes, and allowlist entries."
+        description="This workspace is restricted to verified CSE ’29 Stewards for moderating profiles, photos, confessions, guestbook notes, and allowlist entries."
         user={session ? { name: session.user.name, role: session.user.role } : null}
       >
         <div className="collection-paper">

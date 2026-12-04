@@ -91,7 +91,7 @@ describe("Memories Blob validation & Journey vertical slice", () => {
 
     const milestone = await submitMilestone(uid, {
       title: "Orientation Day",
-      summary: "The 2025 CSE batch met for the very first time in the auditorium.",
+      summary: "The CSE ’29 batch met for the very first time in the auditorium.",
       eventDate: "2025-08-18",
       displayDateLabel: "AUGUST 2025",
       category: "First chapters",

@@ -21,19 +21,19 @@ const photos = [
   {
     id: "nights",
     src: "/images/hero-nights.jpg",
-    alt: "2025 B.Tech CSE batch gathered under warm fairy lights at night",
+    alt: "CSE ’29 B.Tech batch gathered under warm fairy lights at night",
     caption: "our kind of nights",
   },
   {
     id: "onam",
     src: "/images/hero-onam.jpg",
-    alt: "2025 B.Tech CSE batch celebrating Onam in traditional attire on campus",
+    alt: "CSE ’29 B.Tech batch celebrating Onam in traditional attire on campus",
     caption: "same chaos, gold & mundu",
   },
   {
     id: "campus",
     src: "/images/hero-campus.jpg",
-    alt: "2025 B.Tech CSE batch sitting together on the lawn outside the college verandah",
+    alt: "CSE ’29 B.Tech batch sitting together on the lawn outside the college verandah",
     caption: "the place it all began",
   },
 ] as const;
@@ -161,7 +161,7 @@ export function Hero() {
           <div className="hero-kicker">
             <span className="kicker-line" aria-hidden="true" />
             <span>TKM COLLEGE OF ENGINEERING</span>
-            <span className="kicker-year">· EST. 2025</span>
+            <span className="kicker-year">· CSE ’29</span>
             <span className="kicker-line kicker-line-end" aria-hidden="true" />
           </div>
 

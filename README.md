@@ -1,6 +1,6 @@
 # KAHANNI — Digital Memory Book
 
-A scrapbook-inspired Next.js App Router foundation for the 2025 B.Tech CSE batch of TKM College of Engineering.
+A scrapbook-inspired Next.js App Router foundation for the CSE ’29 (2025–2029 B.Tech CSE) batch of TKM College of Engineering.
 
 ## Current build
 
@@ -31,7 +31,7 @@ Open http://localhost:3000.
 Full company-standard brand and design documentation is maintained in [`docs/BRAND_GUIDELINES.md`](docs/BRAND_GUIDELINES.md).
 
 ### Batch Identity — KAHANNI
-- **Name**: **KAHANNI** (2025 B.Tech CSE Batch, TKM College of Engineering, Kollam)
+- **Name**: **KAHANNI** (CSE ’29 · 2025–2029 B.Tech CSE Batch, TKM College of Engineering, Kollam)
 - **Logo ("The Leaf-Nib Quill")**: An olive-green leaf (`#526B50`) whose negative-space central vein forms a fountain-pen nib above a terracotta clay (`#A65E3F`) ink dot and calligraphic flourish—symbolizing growth, TKMCE's green campus, and writing our shared story.
 - **Reusable SVG Component**: `components/kahanni-logo.tsx` (`<KahanniLogo size={40} tone="default" | "light" />`)
 - **Vector Favicon**: `app/icon.svg` (automatically served by Next.js App Router)

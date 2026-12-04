@@ -61,12 +61,12 @@ export function LoginForm({ nextPath = "/account" }: { nextPath?: string }) {
 
   return (
     <ScrapbookShell
-      eyebrow="BATCHMATE ACCESS · 2025 CSE"
+      eyebrow="BATCHMATE ACCESS · CSE ’29"
       title={mode === "signin" ? "Welcome back to Kahanni." : "Claim your batchmate account."}
       description={
         mode === "signin"
           ? "Sign in with your TKMCE batch email and password."
-          : "Activate your pre-approved 2025 CSE allowlist email with a personal password."
+          : "Activate your pre-approved CSE ’29 allowlist email with a personal password."
       }
     >
       <div className="scrapbook-card mx-auto max-w-md p-6">
@@ -112,7 +112,7 @@ export function LoginForm({ nextPath = "/account" }: { nextPath?: string }) {
         <p className="mb-5 rounded-[4px] border border-[rgba(76,59,43,0.16)] bg-[#eee1c9]/55 px-4 py-3 text-sm leading-relaxed text-[#534a3f]">
           {mode === "signin"
             ? "Use the TKMCE email and password provided by a Steward or your updated personal password. You can edit your Profile, photo, and password anytime in Account."
-            : "Only emails on the 2025 CSE batch allowlist can register. Contact a Steward if your email is not listed yet."}
+            : "Only emails on the CSE ’29 batch allowlist can register. Contact a Steward if your email is not listed yet."}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">

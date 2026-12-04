@@ -69,7 +69,7 @@ export function SiteHeader({ user = null }: { user?: HeaderUser | null }) {
           </span>
           <span className="brand-name">
             Kahanni
-            <small>2025 CSE MEMORY BOOK</small>
+            <small>CSE ’29 MEMORY BOOK</small>
           </span>
         </Link>
 

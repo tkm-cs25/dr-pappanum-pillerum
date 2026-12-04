@@ -25,7 +25,7 @@ export default async function PeoplePage() {
 
   return (
     <ScrapbookShell
-      eyebrow="PEOPLE · 2025 CSE"
+      eyebrow="PEOPLE · CSE ’29"
       title="Every face has a story."
       description="A directory of the batchmates who turned a classroom into a community. Profiles appear after batchmate consent and Steward approval."
       user={session ? { name: session.user.name, role: session.user.role } : null}

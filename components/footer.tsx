@@ -10,7 +10,7 @@ export function Footer() {
           <KahanniLogo size={36} tone="light" />
           <span className="footer-brand-text">
             Kahanni
-            <span>2025 · B.TECH CSE · TKMCE</span>
+            <span>CSE ’29 · B.TECH · TKMCE</span>
           </span>
         </Link>
         <p>

@@ -341,9 +341,9 @@ p {
   margin: auto;
   padding: 64px 32px 32px;
   display: grid;
-  grid-template-columns: 1.12fr 0.88fr;
+  grid-template-columns: 1.04fr 0.96fr;
   align-items: center;
-  gap: 32px;
+  gap: 36px;
   position: relative;
   z-index: 1;
 }
@@ -517,22 +517,54 @@ p {
   flex-shrink: 0;
 }
 
-/* Polaroid Collage */
-.hero-collage {
-  height: 448px;
+/* Interactive Stacked Polaroid Deck */
+.hero-deck-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  outline: none;
+}
+
+.hero-deck-wrap:focus-visible .deck-polaroid-front {
+  outline: 2px solid var(--clay);
+  outline-offset: 4px;
+}
+
+.hero-deck-stage {
   position: relative;
-  margin: 0 8px;
+  width: 100%;
+  max-width: 472px;
+  height: 360px;
+  display: grid;
+  place-items: center;
 }
 
 .polaroid {
   position: absolute;
   margin: 0;
   background: #fffdf7;
-  padding: 12px 12px 36px;
+  padding: 12px 12px 44px;
   box-shadow:
     0 4px 10px rgba(72, 54, 31, 0.09),
     0 14px 28px rgba(72, 54, 31, 0.17);
   border: 1px solid #d8cfbd;
+}
+
+.deck-polaroid {
+  width: min(100%, 426px);
+  border-radius: 3px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: pan-y;
+  transform-origin: center center;
+}
+
+.deck-polaroid-front {
+  cursor: grab;
+  box-shadow:
+    0 8px 18px rgba(72, 54, 31, 0.12),
+    0 20px 38px rgba(72, 54, 31, 0.2);
 }
 
 .polaroid-photo {
@@ -541,95 +573,93 @@ p {
   background: #ded2bd;
 }
 
-.polaroid-photo img {
-  object-fit: cover;
-  filter: saturate(0.84) sepia(0.1);
+.deck-polaroid-photo {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 1px;
 }
 
-.polaroid figcaption {
+.polaroid-photo img {
+  object-fit: cover;
+  object-position: center 45%;
+  filter: saturate(0.86) sepia(0.08);
+  pointer-events: none;
+}
+
+.deck-expand-btn {
   position: absolute;
-  bottom: 8px;
-  left: 12px;
-  right: 12px;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 250, 240, 0.35);
+  background: rgba(34, 24, 17, 0.56);
+  color: #fffaf0;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background-color 0.2s, transform 0.2s;
+}
+
+.deck-expand-btn:hover {
+  background: rgba(34, 24, 17, 0.82);
+  transform: scale(1.06);
+}
+
+.deck-expand-btn:focus-visible {
+  outline: 2px solid #fffaf0;
+  outline-offset: 2px;
+}
+
+.polaroid figcaption,
+.deck-polaroid-caption {
+  position: absolute;
+  bottom: 9px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   font-family: var(--hand);
-  font-size: 20px;
+  font-size: 21px;
   line-height: 1.2;
   color: #4f4438;
 }
 
-.polaroid-main {
-  width: 296px;
-  height: 336px;
-  top: 24px;
-  left: 76px;
-  z-index: 2;
-  transform: rotate(-3deg);
-}
-
-.polaroid-main figcaption {
-  text-align: right;
-  left: auto;
-  right: 16px;
-}
-
-.polaroid-main .polaroid-photo {
-  height: 288px;
-}
-
-.polaroid-small {
-  width: 192px;
-  height: 224px;
-  right: 8px;
-  top: 0;
-  z-index: 3;
-  transform: rotate(6deg);
-}
-
-.polaroid-small .polaroid-photo {
-  height: 176px;
-}
-
-.polaroid-bottom {
-  width: 216px;
-  height: 204px;
-  bottom: 4px;
-  left: 8px;
-  z-index: 4;
-  transform: rotate(-7deg);
-}
-
-.polaroid-bottom .polaroid-photo {
-  height: 156px;
+.deck-polaroid-count {
+  font-family: var(--body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #8c7b67;
+  flex-shrink: 0;
 }
 
 .collage-tape {
   position: absolute;
-  z-index: 5;
-  width: 76px;
+  z-index: 35;
+  width: 78px;
   height: 20px;
-  background: rgba(217, 185, 140, 0.68);
-  box-shadow: 0 2px 3px rgba(85, 69, 42, 0.12);
+  background: rgba(217, 185, 140, 0.72);
+  box-shadow: 0 2px 3px rgba(85, 69, 42, 0.14);
+  pointer-events: none;
 }
 
-.tape-one {
-  top: 16px;
-  left: 176px;
-  transform: rotate(-9deg);
-}
-
-.tape-two {
-  bottom: 36px;
-  right: 48px;
-  transform: rotate(14deg);
+.deck-tape {
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
 }
 
 .collage-sticker {
   position: absolute;
-  right: 0;
-  bottom: 36px;
-  z-index: 6;
-  width: 96px;
-  height: 96px;
+  z-index: 35;
+  width: 88px;
+  height: 88px;
   border-radius: 50%;
   background: #526b50;
   color: #fff7e8;
@@ -637,24 +667,156 @@ p {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   text-align: center;
   transform: rotate(10deg);
   font-family: var(--hand);
-  font-size: 18px;
+  font-size: 16.5px;
   line-height: 1.05;
   box-shadow: 0 6px 16px rgba(53, 72, 46, 0.24);
+  pointer-events: none;
+}
+
+.deck-sticker {
+  right: -10px;
+  bottom: -4px;
 }
 
 .collage-heart {
   position: absolute;
-  right: 24px;
-  top: 232px;
+  z-index: 35;
   color: var(--clay);
   font-family: var(--hand);
-  font-size: 44px;
+  font-size: 38px;
   line-height: 1;
   transform: rotate(14deg);
+  pointer-events: none;
+}
+
+.deck-heart {
+  right: -4px;
+  top: 10px;
+}
+
+.deck-controls {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.deck-nav-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #fffdf7;
+  color: #3c3228;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(72, 54, 31, 0.08);
+  transition: background-color 0.2s, border-color 0.2s, transform 0.15s;
+}
+
+.deck-nav-btn:hover {
+  background: #f5ebd7;
+  border-color: var(--clay);
+  color: var(--clay-dark);
+}
+
+.deck-nav-btn:active {
+  transform: scale(0.95);
+}
+
+.deck-nav-btn:focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: 2px;
+}
+
+.deck-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 4px;
+}
+
+.deck-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: 0;
+  padding: 0;
+  background: rgba(85, 75, 63, 0.26);
+  cursor: pointer;
+  transition: width 0.24s ease, background-color 0.24s ease;
+}
+
+.deck-dot:hover {
+  background: rgba(166, 94, 63, 0.55);
+}
+
+.deck-dot-active {
+  width: 24px;
+  background: var(--clay);
+}
+
+.deck-hint {
+  font-family: var(--hand);
+  font-size: 17px;
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+/* Hero Fullscreen Lightbox Extensions */
+.hero-lightbox-content {
+  width: min(1040px, 88vw);
+}
+
+.hero-lightbox-image {
+  height: min(74vh, 680px);
+}
+
+.hero-lightbox-caption {
+  font-family: var(--hand) !important;
+  font-size: 28px !important;
+  text-align: center;
+}
+
+.hero-lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+  cursor: pointer;
+  z-index: 62;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.hero-lightbox-nav:hover {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: #fff;
+}
+
+.hero-lightbox-nav:focus-visible {
+  outline: 2px solid #fffaf0;
+  outline-offset: 2px;
+}
+
+.hero-lightbox-prev {
+  left: 20px;
+}
+
+.hero-lightbox-next {
+  right: 20px;
 }
 
 @keyframes hero-scroll-nudge {
@@ -1982,40 +2144,17 @@ p {
     font-size: clamp(40px, 6vw, 56px);
   }
 
-  .hero-collage {
-    width: min(100%, 480px);
-    height: 410px;
+  .hero-deck-wrap {
+    width: min(100%, 500px);
     margin: 4px auto 0;
   }
 
-  .polaroid-main {
-    left: 86px;
-    width: 276px;
-    height: 316px;
+  .hero-deck-stage {
+    height: 344px;
   }
 
-  .polaroid-main .polaroid-photo {
-    height: 270px;
-  }
-
-  .polaroid-small {
-    right: 8px;
-    width: 180px;
-    height: 210px;
-  }
-
-  .polaroid-small .polaroid-photo {
-    height: 166px;
-  }
-
-  .polaroid-bottom {
-    left: 4px;
-    width: 172px;
-    height: 168px;
-  }
-
-  .polaroid-bottom .polaroid-photo {
-    height: 126px;
+  .deck-polaroid {
+    width: min(100%, 420px);
   }
 
   .hero-meta-bar {
@@ -2195,14 +2334,17 @@ p {
     gap: 12px;
   }
 
-  .hero-collage {
+  .hero-deck-wrap {
     order: -1;
-    width: min(100%, 312px);
-    height: 248px;
-    margin: 0 auto;
+    width: min(100%, 348px);
+    margin: 2px auto 0;
   }
 
-  .hero-collage::before {
+  .hero-deck-stage {
+    height: 246px;
+  }
+
+  .hero-deck-stage::before {
     content: "";
     position: absolute;
     inset: 8px -12px 2px;
@@ -2301,99 +2443,74 @@ p {
     height: 15px;
   }
 
-  .polaroid {
-    padding: 7px 7px 22px;
+  .deck-polaroid {
+    width: min(86%, 298px);
+    padding: 8px 8px 30px;
   }
 
-  .polaroid figcaption {
-    font-size: 14.5px;
-    left: 6px;
-    right: 6px;
-    bottom: 4px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .deck-polaroid-caption {
+    font-size: 16px;
+    left: 9px;
+    right: 9px;
+    bottom: 5px;
   }
 
-  .polaroid-main {
-    left: 44px;
-    margin-left: 0;
-    width: 186px;
-    height: 202px;
-    top: 10px;
+  .deck-polaroid-count {
+    font-size: 10px;
   }
 
-  .polaroid-main figcaption {
-    left: auto;
+  .deck-expand-btn {
+    width: 30px;
+    height: 30px;
+    top: 7px;
     right: 7px;
-    font-size: 13.5px;
   }
 
-  .polaroid-main .polaroid-photo {
-    height: 166px;
+  .deck-tape {
+    top: 2px;
+    width: 54px;
+    height: 15px;
   }
 
-  .polaroid-small {
-    width: 124px;
-    height: 140px;
-    right: 2px;
-    top: 0;
+  .deck-sticker {
+    right: 0;
+    bottom: -4px;
+    width: 62px;
+    height: 62px;
+    font-size: 12.5px;
   }
 
-  .polaroid-small figcaption {
-    font-size: 13px;
-    text-align: center;
+  .deck-heart {
+    right: 8px;
+    top: 4px;
+    font-size: 26px;
   }
 
-  .polaroid-small .polaroid-photo {
-    height: 108px;
+  .deck-controls {
+    margin-top: 10px;
+    gap: 8px;
   }
 
-  .polaroid-bottom {
-    width: 110px;
-    height: 112px;
-    left: 0;
-    bottom: 2px;
+  .deck-nav-btn {
+    width: 32px;
+    height: 32px;
   }
 
-  .polaroid-bottom figcaption {
-    font-size: 13px;
-    text-align: center;
+  .deck-hint {
+    display: none;
   }
 
-  .polaroid-bottom .polaroid-photo {
-    height: 80px;
+  .hero-lightbox-nav {
+    width: 38px;
+    height: 38px;
   }
 
-  .tape-one {
-    top: 6px;
-    left: 98px;
-    width: 50px;
-    height: 14px;
+  .hero-lightbox-prev {
+    left: 10px;
   }
 
-  .tape-two {
-    top: 128px;
-    left: 30px;
-    right: auto;
-    bottom: auto;
-    width: 48px;
-    height: 13px;
-    transform: rotate(8deg);
-  }
-
-  .collage-sticker {
-    right: 4px;
-    bottom: 4px;
-    width: 66px;
-    height: 66px;
-    font-size: 13px;
-  }
-
-  .collage-heart {
-    right: 12px;
-    top: 144px;
-    font-size: 28px;
+  .hero-lightbox-next {
+    right: 10px;
   }
 
   .hero-meta-bar {
